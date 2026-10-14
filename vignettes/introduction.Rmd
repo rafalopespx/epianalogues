@@ -1,0 +1,287 @@
+---
+title: "Getting started with epianalogues"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting started with epianalogues}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7,
+                      fig.height = 4, dpi = 96, fig.align = "center")
+op <- options(digits = 3)
+library(epianalogues)
+```
+
+## The method in one paragraph
+
+The **method of analogues** (Lorenz 1969; applied to influenza by Viboud et al. 2003)
+forecasts an epidemic by looking for its own past. The current state is described by
+the last `window` weeks of incidence. Every earlier window is compared with it by squared
+Euclidean distance, and the `v` closest ones, the *analogues*, are kept. The forecast
+`h` weeks ahead is the weighted average of what was observed `h` weeks after each analogue,
+with weights proportional to the inverse distance. With several regions the window becomes a
+weeks-by-regions block, the distance sums over regions as well as weeks, and the same
+analogues are used for every region.
+
+No transmission model, seasonal term or distributional assumption is involved, which is both
+its appeal and its limit: a forecast is an average of values that have already happened, so it
+can never exceed the largest value in the historical record.
+
+This vignette uses `sim_flu`, a **simulated** data set shipped with the package (15
+July-June seasons of weekly incidence in five regions), to walk through the main functions.
+A second vignette, *Influenza in Bavaria and Baden-Württemberg*, uses real surveillance data.
+
+```{r data}
+regions <- as.matrix(sim_flu[, grep("^region_", names(sim_flu))])
+head(sim_flu, 3)
+```
+
+## Epidemic weeks and seasons
+
+Forecasts are usually scored only on epidemic and pre-epidemic weeks. Scoring on the long
+flat off-season would flatter every method, including "no change". `season_of()` labels
+weeks with their July-June season, and `epidemic_weeks()` marks, in every season, the weeks
+from the first to the last one at which the series reaches 5% of that season's peak, plus
+the four weeks before.
+
+```{r season-of}
+# the `season` column of sim_flu was made this way
+identical(season_of(sim_flu$year, sim_flu$week), sim_flu$season)
+```
+
+```{r epidemic-weeks}
+total <- rowSums(regions)       # any aggregate series can define the epidemic weeks
+ew <- epidemic_weeks(total, sim_flu$season)
+ew
+```
+
+```{r fig-data, fig.height = 3.4}
+shade <- function(flag, x = seq_along(flag), col = "#E69F0040") {
+  r <- rle(flag)
+  end <- cumsum(r$lengths)
+  start <- end - r$lengths + 1
+  for (i in which(r$values)) {
+    rect(x[start[i]] - 0.5, -1e6, x[end[i]] + 0.5, 1e6, col = col, border = NA)
+  }
+}
+plot(total, type = "n", xlab = "Week index", ylab = "Summed incidence per 100,000",
+     main = "Simulated series; shaded weeks are scored")
+shade(ew$scored)
+lines(total)
+```
+
+## One forecast
+
+`analogue_forecast()` forecasts from one origin week. With `library = "prospective"` (the
+default) only windows whose outcome was already known at the origin can be analogues, which
+is what a real-time user has. Here we pretend to stand four weeks after the onset of the
+2012/13 epidemic and forecast the next six weeks in all five regions at once.
+
+```{r forecast}
+s <- summary(ew)
+origin <- s$onset[s$season == 2012] + 4
+f <- analogue_forecast(regions, horizon = 1:6, origin = origin, window = 5, v = 5)
+f
+```
+
+The neighbours that produced the forecast, with their distances and weights, are kept in the
+result (for horizon 1 here):
+
+```{r neighbours}
+subset(f$neighbours, horizon == 1)
+```
+
+and the forecast can be set against what actually happened, for one region:
+
+```{r fig-forecast}
+plot(f, series = "region_3", history = 30)
+```
+
+```{r compare}
+obs <- regions[origin + 1:6, "region_3"]
+data.frame(horizon = 1:6, forecast = f$forecast[, "region_3"], observed = obs)
+```
+
+In this region the forecast is too high at every horizon. Three of the five analogue windows
+(ending in weeks 23, 545 and 546) come from the 2000/01 and 2010/11 epidemics, whose peaks
+were much higher than that of 2012/13. Distances are computed on raw incidence, so the
+method matches the *size* of an epidemic as well as its shape, and a larger epidemic that looks
+like the start of the current one pulls the forecast up.
+
+## Scoring forecasts in real time
+
+One origin is an anecdote. `analogue_evaluate()` repeats the forecast at many origins and
+scores it against the naive forecast ("same as now") and an autoregressive model refitted at
+every origin. We score the epidemic and pre-epidemic weeks from 2005/06 on, so that the
+first five seasons serve as the starting library.
+
+```{r evaluate}
+origins <- which(ew$scored & sim_flu$season >= 2005)
+ev <- analogue_evaluate(regions, origins = origins, horizon = 1:8,
+                        window = 5, v = 3, library = "prospective")
+ev
+```
+
+Three scores are reported. `cor` is the correlation between forecast and observed values
+(per region, then averaged), `rmse` is in incidence units, and `nmse` is the normalised squared
+error of the original paper: 0 is perfect and 1 is no better than predicting the mean of the
+scored weeks.
+
+```{r fig-eval, fig.height = 3.6}
+op2 <- par(mfrow = c(1, 2), mar = c(4, 4, 2, 1))
+plot(ev, metric = "cor", main = "Correlation")
+plot(ev, metric = "nmse", main = "Normalised squared error")
+par(op2)
+```
+
+```{r numbers, include = FALSE}
+sc <- ev$scores
+g <- function(m, h, what) sc[[what]][sc$method == m & sc$h == h]
+```
+
+In this simulation the autoregressive benchmark is hard to beat: at one week ahead its
+normalised error is `r round(g("AR", 1, "nmse"), 2)` against
+`r round(g("analogues", 1, "nmse"), 2)` for the analogues, and at four weeks
+`r round(g("AR", 4, "nmse"), 2)` against `r round(g("analogues", 4, "nmse"), 2)`. The
+analogue forecast with 3 neighbours does pull ahead of the naive forecast from three weeks
+(`r round(g("analogues", 4, "nmse"), 2)` vs `r round(g("naive", 4, "nmse"), 2)` at four weeks).
+The simulated waves are smooth and regular, which a linear model extrapolates well. The
+vignette on real data shows a different balance, so treat this as a demonstration of the
+tools, not as a ranking of methods.
+
+## Choosing the window and the number of neighbours
+
+`analogue_tune()` evaluates a grid of window lengths, neighbour counts and weightings, as
+the original paper did, and reports the normalised error of each cell. By default it uses the
+paper's cross-validation library (`library = "cv"`), which lets every other week, including
+later ones, serve as an analogue.
+
+```{r tune}
+tu <- analogue_tune(regions, origins = which(ew$scored),
+                    window = c(2, 3, 5, 7, 9, 11), v = c(1, 2, 3, 5, 8, 12, 16),
+                    horizon = c(1, 4, 8))
+summary(tu)
+```
+
+```{r fig-tune, fig.width = 7.5, fig.height = 3}
+plot(tu)    # white cross: best cell for each horizon
+```
+
+```{r tune-numbers, include = FALSE}
+tg <- tu$grid[tu$grid$weights == "inverse", ]
+cell <- function(w, v, h) tg$nmse[tg$window == w & tg$v == v & tg$h == h]
+```
+
+Two cautions apply. The cell with the lowest error is chosen and scored on the same weeks, so
+its score is optimistic. And several best cells sit at the edge of the grid (16 neighbours at
+4 and 8 weeks, the longest window at 8 weeks), so the grid may be too small. Still, the table
+shows a clear direction: a single neighbour is clearly worse than several. At four weeks ahead
+with a window of 5 weeks, the normalised error is `r round(cell(5, 1, 4), 2)` with one neighbour,
+`r round(cell(5, 3, 4), 2)` with three and `r round(cell(5, 8, 4), 2)` with eight.
+
+A tuned setting should be confirmed in real time:
+
+```{r tuned}
+ev8 <- analogue_evaluate(regions, origins = origins, horizon = c(1, 4, 8),
+                         window = 5, v = 8, benchmarks = character(0),
+                         label = "analogues, v = 8")
+rbind(ev$scores[ev$scores$h %in% c(1, 4, 8), ], ev8$scores)
+```
+
+```{r v8-numbers, include = FALSE}
+g8 <- function(h) ev8$scores$nmse[ev8$scores$h == h]
+```
+
+More neighbours also help in real time: the normalised error at eight weeks falls from
+`r round(g("analogues", 8, "nmse"), 2)` to `r round(g8(8), 2)`, about the level of the
+autoregressive benchmark (`r round(g("AR", 8, "nmse"), 2)`), and at four weeks from
+`r round(g("analogues", 4, "nmse"), 2)` to `r round(g8(4), 2)`. At one week it makes no
+useful difference (`r round(g("analogues", 1, "nmse"), 3)` to `r round(g8(1), 3)`).
+
+## Real-time versus cross-validated libraries
+
+The cross-validation library is convenient for tuning, but it is not what a forecaster
+experiences, because it borrows seasons from the future. Evaluating the same origins with
+both shows how much that matters. In this simulation the cross-validated library gives
+better scores at 4 and 8 weeks, plausibly because it has more seasons to draw analogues
+from, but worse scores at 1 week. At short horizons the real-time library can use the weeks
+just before the origin, which the cross-validated library excludes by construction because
+they overlap the origin's window and horizon.
+
+```{r protocols}
+ev_cv <- analogue_evaluate(regions, origins = origins, horizon = c(1, 4, 8),
+                           window = 5, v = 3, library = "cv",
+                           benchmarks = character(0), label = "analogues (cv)")
+rbind(ev$scores[ev$scores$method == "analogues" & ev$scores$h %in% c(1, 4, 8), ],
+      ev_cv$scores)
+```
+
+The third protocol, `library = "loso"`, leaves out only the season of the origin and needs
+a `season` vector.
+
+## Joint or per-series matching
+
+With several regions, `joint = TRUE` (the default) matches windows on all regions at once and
+uses the same analogues for every region; `joint = FALSE` matches each region on its own
+history.
+
+```{r joint}
+ev_sep <- analogue_evaluate(regions, origins = origins, horizon = c(1, 4, 8),
+                            window = 5, v = 3, joint = FALSE,
+                            benchmarks = character(0), label = "analogues, per series")
+rbind(ev$scores[ev$scores$method == "analogues" & ev$scores$h %in% c(1, 4, 8), ],
+      ev_sep$scores)
+```
+
+Which is better depends on the data. In this simulation every region has, in each season, a
+size and a lag of up to a week or two that the other regions do not share (see
+the script `system.file("scripts", "sim_flu.R", package = "epianalogues")`), and matching each series on its own history gives lower errors at
+4 and 8 weeks. In the real-data vignette joint matching is better at longer horizons.
+
+## Using your own data
+
+Any numeric weeks-by-regions matrix will do. Typical preparation from district-level counts:
+
+```{r own-data}
+set.seed(1)
+cases <- matrix(rpois(20 * 4, 20), nrow = 20, ncol = 4)  # 20 weeks, 4 districts
+colnames(cases) <- paste0("district_", 1:4)
+population <- c(1.2e5, 3.5e5, 8e4, 2.2e5)
+region <- c("north", "north", "south", "south")
+
+inc <- aggregate_incidence(cases, population, group = region, per = 1e5)
+head(inc, 3)
+```
+
+For a real series, label each week with its season with `season_of(year, week)`, define the
+scored weeks with `epidemic_weeks()`, and choose the settings with `analogue_tune()`.
+Then score them in real time with `analogue_evaluate(library = "prospective")` before
+trusting `analogue_forecast()` for the coming weeks.
+
+## Things to keep in mind
+
+* **A short record is a thin library.** The paper used 18 epidemics; with fewer than a
+  handful, expect noisy conclusions and weak forecasts for epidemics unlike anything seen.
+* **Records cannot be broken.** Forecasts are averages of past values and never exceed the
+  historical maximum.
+* **Matching is on the raw scale by default**, so it matches the *size* of the epidemic as well
+  as its shape. Pass a `transform` (for example `sqrt` or `function(z) log(z + 0.05)`) to match
+  on another scale; forecasts are still averages of the untransformed series.
+* **Weekly series must be complete.** Missing values are not allowed because windows with gaps
+  cannot be compared.
+* **There is no uncertainty interval.** The spread of the neighbours' futures, available in
+  `f$neighbours` together with `f$data`, is an informal indicator of uncertainty only.
+
+## References
+
+* Viboud C, Boëlle P-Y, Carrat F, Valleron A-J, Flahault A (2003). Prediction of the spread of
+  influenza epidemics by the method of analogues. *American Journal of Epidemiology*
+  158(10):996-1006. doi:10.1093/aje/kwg239
+* Lorenz EN (1969). Atmospheric predictability as revealed by naturally occurring analogues.
+  *Journal of the Atmospheric Sciences* 26:636-646.
+
+```{r cleanup, include = FALSE}
+options(op)
+```

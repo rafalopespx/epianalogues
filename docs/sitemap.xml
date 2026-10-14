@@ -1,0 +1,21 @@
+<urlset xmlns = 'http://www.sitemaps.org/schemas/sitemap/0.9'>
+<url><loc>/404.html</loc></url>
+<url><loc>/LICENSE-text.html</loc></url>
+<url><loc>/articles/index.html</loc></url>
+<url><loc>/articles/influenza-bybw.html</loc></url>
+<url><loc>/articles/introduction.html</loc></url>
+<url><loc>/authors.html</loc></url>
+<url><loc>/index.html</loc></url>
+<url><loc>/news/index.html</loc></url>
+<url><loc>/reference/aggregate_incidence.html</loc></url>
+<url><loc>/reference/analogue_evaluate.html</loc></url>
+<url><loc>/reference/analogue_forecast.html</loc></url>
+<url><loc>/reference/analogue_tune.html</loc></url>
+<url><loc>/reference/epianalogues-package.html</loc></url>
+<url><loc>/reference/epidemic_weeks.html</loc></url>
+<url><loc>/reference/index.html</loc></url>
+<url><loc>/reference/season_of.html</loc></url>
+<url><loc>/reference/sim_flu.html</loc></url>
+<url><loc>/reference/window_distance.html</loc></url>
+</urlset>
+

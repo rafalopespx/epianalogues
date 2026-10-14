@@ -1,0 +1,464 @@
+---
+title: "Influenza in Bavaria and Baden-Württemberg"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Influenza in Bavaria and Baden-Württemberg}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7,
+                      fig.height = 4, dpi = 96, fig.align = "center")
+op <- options(digits = 3)
+library(epianalogues)
+f2 <- function(x) sprintf("%.2f", x)     # number formatting for inline results
+```
+
+```{r need-surveillance, include = FALSE}
+if (!requireNamespace("surveillance", quietly = TRUE)) {
+  cat("This vignette needs the 'surveillance' package, which is not installed.")
+  knitr::knit_exit()
+}
+```
+
+This vignette applies the method of analogues (Viboud et al. 2003) to real regional
+surveillance data and asks, in the spirit of the original paper, how well it forecasts
+compared with simple benchmarks, and how sensitive it is to its settings. Read the
+*Getting started* vignette first for the basic functions.
+
+The data are `fluBYBW` from the **surveillance** package: weekly notified influenza A and B
+cases in the 140 districts of Bavaria and Baden-Württemberg, weeks 1 of 2001 to 52 of 2008
+(the package indexes 52 weeks per year), from the Robert Koch Institute's SurvStat database.
+The paper had 938 weeks and 18 epidemics; here there are 416 weeks and **8 epidemics**. That
+is a thin library for a method whose accuracy is expected to improve with the length of the
+record, so the conclusions below are indicative only.
+
+## Data preparation
+
+To mirror the paper's national plus regional set-up, the 140 districts are aggregated to the
+11 administrative regions (*Regierungsbezirke*, the first two digits of the district id).
+Incidence per 100,000 uses the population at the previous year-end.
+
+```{r data}
+data("fluBYBW", package = "surveillance")
+cases <- as.matrix(fluBYBW@observed)                   # 416 weeks x 140 districts
+n <- nrow(cases)
+year <- 2001 + (0:(n - 1)) %/% 52
+week <- 1 + (0:(n - 1)) %% 52
+
+# population: 31 December of 2001..2007; use the previous year-end for each year
+pop_cols <- grep("^X31_12_", names(fluBYBW@map@data))
+pop <- as.matrix(fluBYBW@map@data[, pop_cols])
+pop_by_week <- t(sapply(seq_len(n), function(t) {
+  pop[, pmin(pmax(year[t] - 2001, 1), ncol(pop))]
+}))                                                      # weeks x districts
+
+region_id <- as.integer(colnames(cases)) %/% 100
+region_names <- c(`81` = "Stuttgart", `82` = "Karlsruhe", `83` = "Freiburg",
+                  `84` = "Tuebingen", `91` = "Upper Bavaria", `92` = "Lower Bavaria",
+                  `93` = "Upper Palatinate", `94` = "Upper Franconia",
+                  `95` = "Middle Franconia", `96` = "Lower Franconia", `97` = "Swabia")
+
+inc_reg <- aggregate_incidence(cases, pop_by_week, group = region_id)
+colnames(inc_reg) <- region_names[colnames(inc_reg)]
+inc_nat <- aggregate_incidence(cases, pop_by_week)[, 1]   # Bavaria + Baden-Wuerttemberg
+dim(inc_reg)
+```
+
+Scoring is restricted to epidemic and pre-epidemic weeks. The epidemic of each July-June
+season runs from the first to the last week in which national *cases* reach 5% of that
+season's peak, and the 4 weeks before it are pre-epidemic. The incomplete last season
+(July-December 2008) is left out because its peak is not observed.
+
+```{r seasons}
+season <- season_of(year, week)
+ew <- epidemic_weeks(rowSums(cases), season, threshold = 0.05, pre = 4, exclude = 2008)
+ew
+```
+
+```{r fig-data, fig.height = 3.4}
+tdec <- year + (week - 1) / 52
+plot(tdec, inc_nat, type = "n", xlab = "", ylab = "Weekly incidence per 100,000",
+     main = "Notified influenza, Bavaria + Baden-Württemberg")
+r <- rle(ew$scored)
+end <- cumsum(r$lengths)
+start <- end - r$lengths + 1
+for (i in which(r$values)) {
+  rect(tdec[start[i]], -1, tdec[end[i]] + 1/52, 1e3, col = "#E69F0040", border = NA)
+}
+lines(tdec, inc_nat)
+mtext("Shaded: epidemic and pre-epidemic weeks used for scoring", cex = 0.8)
+```
+
+## A worked example
+
+Two weeks into the 2005 epidemic, forecast 4 weeks ahead from a window of 5 weeks using the
+3 nearest analogues and only information available at the time:
+
+```{r example}
+t_ex <- which(year == 2005 & week == 5)
+f <- analogue_forecast(inc_nat, horizon = 4, origin = t_ex, window = 5, v = 3)
+nb <- f$neighbours
+nb$when <- sprintf("%d-w%02d", year[nb$end], week[nb$end])
+nb[c("rank", "when", "distance", "weight")]
+c(forecast = f$forecast[1, 1], observed = inc_nat[t_ex + 4])
+```
+
+```{r example-numbers, include = FALSE}
+after <- inc_nat[nb$end + 4]
+```
+
+The three analogues are earlier upswings and the forecast is their weighted average four
+weeks on. Here it **undershoots**: `r f2(f$forecast[1, 1])`
+forecast against `r f2(inc_nat[t_ex + 4])` observed. Four weeks after their own windows the
+analogues stood at `r paste(f2(after), collapse = ", ")` (weights
+`r paste(f2(nb$weight), collapse = ", ")`), so the real epidemic grew faster than any of
+the three. That spread of neighbouring futures is a natural, if informal, indication of how
+uncertain the forecast is.
+
+```{r fig-example, fig.height = 4.2}
+rel <- -4:4
+cols <- c("#0072B2", "#009E73", "#CC79A7")
+plot(rel, inc_nat[t_ex + rel], type = "n", xlab = "Weeks relative to the end of the window",
+     ylab = "Weekly incidence per 100,000", ylim = range(inc_nat[t_ex + rel],
+       sapply(nb$end, function(e) inc_nat[e + rel])))
+for (i in 1:3) lines(rel, inc_nat[nb$end[i] + rel], col = cols[i], lwd = 2)
+lines(rel[rel <= 0], inc_nat[t_ex + rel[rel <= 0]], lwd = 3)
+lines(rel[rel >= 0], inc_nat[t_ex + rel[rel >= 0]], lwd = 2, lty = 2)
+points(4, f$forecast[1, 1], pch = 8, cex = 1.6)
+legend("topleft", bty = "n", lwd = c(3, 2, 2, 2, 2), lty = c(1, 2, 1, 1, 1),
+       col = c("black", "black", cols),
+       legend = c("current window", "observed continuation",
+                  sprintf("analogue %d: %s (weight %.2f)", 1:3, nb$when, nb$weight)))
+```
+
+## How well does it forecast?
+
+### Two protocols
+
+The paper's cross-validation excludes the weeks around the origin from the library but lets
+the method use *all other seasons, including later ones*. That is sensible for tuning, but in
+real time only the past is available. We therefore evaluate both:
+
+* **real-time** (`library = "prospective"`): the library at origin *T* contains only windows
+  whose outcome was already observed at *T*. The first three epidemics (2000/01 to 2002/03) are
+  never scored, to leave the library something to work with; scoring uses the epidemic and
+  pre-epidemic weeks of 2003/04 to 2007/08.
+* **cross-validated** (`library = "cv"`), scored on the *same* origins, so the two are directly
+  comparable.
+
+The naive forecast and a linear autoregressive (AR) model are the benchmarks. The AR model is
+refitted at every origin on the data up to that week, with order chosen by AIC (up to 10). The
+paper's AR also had detrending and annual terms, so read the comparison as "analogues versus a
+plain AR".
+
+```{r national}
+origins <- ew$scored & season >= 2003 & season <= 2007
+origins <- which(origins)
+nat_rt <- analogue_evaluate(inc_nat, origins = origins, window = 5, v = 3,
+                            horizon = 1:10, library = "prospective",
+                            label = "analogues (real-time)")
+nat_cv <- analogue_evaluate(inc_nat, origins = origins, window = 5, v = 3,
+                            horizon = 1:10, library = "cv", benchmarks = character(0),
+                            label = "analogues (paper-style CV)")
+nat <- rbind(nat_rt$scores, nat_cv$scores)
+length(origins)
+```
+
+```{r fig-national, fig.width = 7.5, fig.height = 3.6}
+plot_scores <- function(sc, cols) {
+  layout(matrix(c(1, 2, 3, 3), nrow = 2, byrow = TRUE), heights = c(5, 1.2))
+  op2 <- par(mar = c(4, 4, 2, 1))
+  on.exit({par(op2); layout(1)})
+  for (m in c("cor", "rmse")) {
+    plot(range(sc$h), range(sc[[m]], na.rm = TRUE), type = "n",
+         xlab = "Forecast horizon (weeks)",
+         ylab = c(cor = "Correlation", rmse = "RMSE per 100,000")[[m]],
+         main = c(cor = "Higher is better", rmse = "Lower is better")[[m]])
+    for (i in seq_along(cols)) {
+      d <- sc[sc$method == names(cols)[i], ]
+      lines(d$h, d[[m]], col = cols[i], lwd = 2, lty = if (i == 2) 2 else 1)
+      points(d$h, d[[m]], col = cols[i], pch = 19, cex = 0.7)
+    }
+  }
+  par(mar = c(0, 0, 0, 0))
+  plot.new()
+  legend("center", bty = "n", lwd = 2, lty = c(1, 2, rep(1, length(cols) - 2)),
+         col = cols, legend = names(cols), cex = 0.8, ncol = 2)
+}
+pal <- c("analogues (real-time)" = "#0072B2", "analogues (paper-style CV)" = "#56B4E9",
+         "AR" = "#D55E00", "naive" = "#7F7F7F")
+plot_scores(nat, pal)
+```
+
+```{r national-table}
+tab <- reshape(nat[nat$h %in% c(1, 2, 4, 6, 10), c("method", "h", "cor", "rmse")],
+               idvar = "h", timevar = "method", direction = "wide")
+tab <- tab[c("h", paste0(rep(c("cor.", "rmse."), each = 4),
+                         c("analogues (real-time)", "AR", "naive", "analogues (paper-style CV)")))]
+names(tab) <- sub("analogues \\(real-time\\)", "rt", sub("analogues \\(paper-style CV\\)", "cv", names(tab)))
+rownames(tab) <- NULL
+tab
+```
+
+```{r nat-numbers, include = FALSE}
+H <- 1:10
+g <- function(m, hh, what) nat[[what]][nat$method == m & nat$h == hh]
+# first horizon from which the real-time analogues stay ahead of a competitor at every longer horizon
+stay_ahead <- function(comp, what = "cor") {
+  ok <- sapply(H, function(hh) {
+    if (what == "cor") g("analogues (real-time)", hh, what) > g(comp, hh, what)
+    else g("analogues (real-time)", hh, what) < g(comp, hh, what)
+  })
+  min(H[sapply(H, function(hh) all(ok[H >= hh]))])
+}
+```
+
+Three things stand out.
+
+1. **Short horizons: no advantage for the analogues here.** At 1 week the correlation is
+   `r f2(g("AR", 1, "cor"))` for AR and `r f2(g("naive", 1, "cor"))` for persistence, against
+   `r f2(g("analogues (real-time)", 1, "cor"))` for the analogues. With only 7 other epidemics
+   there are few windows close to the current one, and persistence is hard to beat when the
+   epidemic curve is smooth. In the paper the analogues beat both benchmarks at every horizon
+   from 1 to 10 weeks (for national incidence, for example, a correlation of 0.90 against 0.84 for
+   the naive forecast at 1 week).
+2. **Longer horizons: the analogues keep their skill, the baselines do not.** In correlation
+   the real-time analogues stay ahead of persistence from `r stay_ahead("naive")` weeks and of
+   the AR model from `r stay_ahead("AR")` weeks onwards. AR decays (correlation
+   `r f2(g("AR", 6, "cor"))` at 6 weeks and `r f2(g("AR", 10, "cor"))` at 10) while the analogues
+   hold `r f2(g("analogues (real-time)", 6, "cor"))` and
+   `r f2(g("analogues (real-time)", 10, "cor"))`. This agrees with the paper: the method
+   retains skill because it borrows the *shape* of whole past epidemics.
+3. **The paper-style CV is not an upper bound.** At 4 weeks its correlation is
+   `r f2(g("analogues (paper-style CV)", 4, "cor"))` against
+   `r f2(g("analogues (real-time)", 4, "cor"))` in real time, although its library is a
+   superset. Raw-incidence distances match the *size* of epidemics as well as their shape, and
+   when the library contains much bigger epidemics from the future, the early upswing of a
+   small epidemic can sit closest to the early upswing of a big one. This is a plausible
+   mechanism, not one we isolated.
+
+### What the method cannot do
+
+Forecasts are averages of values already in the library, so they cannot exceed the highest
+incidence seen so far. The table compares, for each scored season, the observed peak with the
+highest incidence seen before the first scored origin of that season and the highest 4-week
+forecast made in it.
+
+```{r envelope}
+seasons_rt <- sort(unique(season[origins]))
+env <- do.call(rbind, lapply(seasons_rt, function(s) {
+  Ts <- origins[season[origins] == s & origins + 4 <= n]
+  fc <- vapply(Ts, function(t) {
+    analogue_forecast(inc_nat, horizon = 4, origin = t, window = 5, v = 3)$forecast[1, 1]
+  }, 0)
+  data.frame(season = sprintf("%d/%02d", s, (s + 1) %% 100),
+             observed_peak = max(inc_nat[season == s]),
+             highest_seen_before = max(inc_nat[seq_len(min(Ts))]),
+             highest_4wk_forecast = max(fc))
+}))
+env[-1] <- lapply(env[-1], round, 2)
+env
+```
+
+In every season the highest 4-week forecast is below the highest incidence seen before the
+first scored origin. Epidemics that set a new record (2004/05 and 2006/07 here) are out of
+reach by construction. Even in 2007/08, when the library did contain a larger epidemic
+(2006/07), the highest 4-week forecast is far below the peak: averaging over three neighbours of
+mixed sizes shrinks forecasts towards the middle of the library.
+
+## Tuning
+
+The paper chose window length, number of neighbours and weighting by grid search, minimising
+the cross-validation criterion `nmse` over all epidemic and pre-epidemic weeks. `analogue_tune()`
+does the same on the national series with the paper's search space (windows of 1-11 weeks,
+1-16 neighbours, inverse-distance or equal weights), using all scored weeks of all 8 seasons.
+
+```{r grid}
+tu <- analogue_tune(inc_nat, origins = which(ew$scored), window = 1:11, v = 1:16,
+                    horizon = c(1, 4, 10), weights = c("inverse", "equal"), library = "cv")
+tu
+```
+
+```{r fig-grid, fig.width = 7.5, fig.height = 3}
+plot(tu)    # inverse weights; white cross = best cell
+```
+
+```{r grid-numbers, include = FALSE}
+gr <- tu$grid[tu$grid$weights == "inverse", ]
+best <- tu$best[tu$best$weights == "inverse", ]
+paper <- gr[gr$window == 5 & gr$v == 3, ]
+```
+
+* **More neighbours than the paper's 3 are better here.** The best cell has
+  `r min(best$v)` to `r max(best$v)` neighbours at every horizon, and the paper's choice (window
+  5, 3 neighbours) is clearly worse: at 10 weeks its criterion is
+  `r f2(paper$nmse[paper$h == 10])`, worse than forecasting the mean, against
+  `r f2(best$nmse[best$h == 10])` for the best cell. For every window length and horizon, a
+  single neighbour gives the highest error of all neighbour counts.
+* **The window length matters less.** Apart from 1 week ahead (best window
+  `r best$window[best$h == 1]` weeks), the best windows are
+  `r min(best$window[best$h > 1])` to `r max(best$window[best$h > 1])` weeks long, and the
+  surface is comparatively flat in the window length once it is 4 weeks or longer.
+* **With 8 seasons, do not over-read the exact optimum.** Picking the best cell on the same data
+  used for scoring is optimistic; this is why the comparison above used fixed settings.
+
+```{r weights}
+wide <- merge(tu$grid[tu$grid$weights == "inverse", ],
+              tu$grid[tu$grid$weights == "equal", ],
+              by = c("window", "v", "h"), suffixes = c(".inv", ".eq"))
+share_inv <- mean(wide$nmse.inv < wide$nmse.eq) * 100
+rel_change <- mean((wide$nmse.eq - wide$nmse.inv) / wide$nmse.eq * 100)
+```
+
+**Weighting.** The paper found that inverse-distance weights lowered its RMSE-based criterion
+by about 1% on average. In this record inverse weights were better in only
+`r sprintf("%.0f", share_inv)`% of the `r nrow(wide)` grid cells, and the average relative
+change in the criterion was `r sprintf("%+.1f", rel_change)`% (positive favours inverse
+weights). So no advantage can be claimed for inverse weighting here, and if anything equal
+weights did slightly better.
+
+### More neighbours in real time
+
+The grid used the cross-validation library. The same question under the real-time protocol,
+at the paper's window of 5 weeks:
+
+```{r v-sensitivity, fig.width = 7.5, fig.height = 3.6}
+v_res <- do.call(rbind, lapply(1:16, function(vv) {
+  e <- analogue_evaluate(inc_nat, origins = origins, window = 5, v = vv,
+                         horizon = c(1, 4, 10), benchmarks = character(0))
+  cbind(v = vv, e$scores)
+}))
+op2 <- par(mfrow = c(1, 2), mar = c(4, 4, 2, 1))
+for (m in c("cor", "rmse")) {
+  plot(range(v_res$v), range(v_res[[m]]), type = "n", xlab = "Number of neighbours v",
+       ylab = c(cor = "Correlation", rmse = "RMSE per 100,000")[[m]])
+  for (j in seq_along(c(1, 4, 10))) {
+    d <- v_res[v_res$h == c(1, 4, 10)[j], ]
+    lines(d$v, d[[m]], col = c("#009E73", "#0072B2", "#CC79A7")[j], lwd = 2)
+  }
+}
+legend("right", bty = "n", lwd = 2, col = c("#009E73", "#0072B2", "#CC79A7"),
+       legend = paste(c(1, 4, 10), "weeks"), cex = 0.8)
+par(op2)
+```
+
+```{r v-numbers, include = FALSE}
+vv <- function(vn, hh, what) v_res[[what]][v_res$v == vn & v_res$h == hh]
+```
+
+A single neighbour is the worst choice here too (correlation at 10 weeks
+`r f2(vv(1, 10, "cor"))` against `r f2(vv(3, 10, "cor"))` for 3 neighbours). At 4 weeks the
+correlation keeps rising with more neighbours, to `r f2(vv(12, 4, "cor"))` at 12, while the RMSE
+hardly moves; at 1 week, more than 2 neighbours changes the correlation little and slowly
+raises the error (RMSE `r f2(vv(2, 1, "rmse"))` with 2 neighbours,
+`r f2(vv(16, 1, "rmse"))` with 16). So the paper's 3 neighbours is a conservative choice for this record, and the
+4-week results above, if anything, understate what the method can do here.
+
+### The distance transformation
+
+Viboud et al. note that incidence counts are probably Poisson-like, which makes squared
+Euclidean distance on raw incidence questionable, and report that log-transformed,
+exponentially weighted and chi-square-type distances selected nearly identical neighbours in
+the French data. In these data the transformation does change the forecasts. Comparing raw
+incidence, square root and log(x + 0.05) at the paper's settings in real time:
+
+```{r transforms, fig.width = 7.5, fig.height = 3.6}
+tfs <- list(raw = NULL, sqrt = sqrt, `log(x + 0.05)` = function(z) log(z + 0.05))
+tf_res <- do.call(rbind, lapply(names(tfs), function(nm) {
+  e <- analogue_evaluate(inc_nat, origins = origins, window = 5, v = 3,
+                         horizon = 1:10, transform = tfs[[nm]],
+                         benchmarks = character(0), label = nm)
+  e$scores
+}))
+plot_scores(tf_res, c(raw = "#7F7F7F", sqrt = "#E69F00", `log(x + 0.05)` = "#009E73"))
+```
+
+```{r tf-numbers, include = FALSE}
+tfg <- function(nm, hh, what) tf_res[[what]][tf_res$method == nm & tf_res$h == hh]
+```
+
+The log distance gives a higher correlation than raw incidence at 3 to 6 weeks ahead (at 4
+weeks: `r f2(tfg("log(x + 0.05)", 4, "cor"))` against `r f2(tfg("raw", 4, "cor"))`) and a lower
+error there (RMSE `r f2(tfg("log(x + 0.05)", 4, "rmse"))` against `r f2(tfg("raw", 4, "rmse"))`),
+while it is worse at 1 week and at 8 to 10 weeks. One reading is that, in a record with
+epidemics of very different sizes, the log scale makes matching less dominated by the largest
+values and more sensitive to the shape of the upswing. The constant 0.05 was not tuned, and with
+a library this short this is a hint rather than a result.
+
+## From national to regional forecasts
+
+The paper's main extension forecasts every region from a *joint* window: the distance sums over
+regions and lags and the same analogues serve every region. Here that means a window matrix of
+11 regions by 5 weeks. For comparison, the method is also run region by region, together with
+the naive and AR benchmarks per region. Scores are averaged over the 11 regions (correlations
+are computed per region, then averaged).
+
+```{r regional}
+reg_joint <- analogue_evaluate(inc_reg, origins = origins, window = 5, v = 3,
+                               horizon = 1:10, library = "prospective",
+                               label = "analogues (real-time)")
+reg_sep <- analogue_evaluate(inc_reg, origins = origins, window = 5, v = 3,
+                             horizon = 1:10, joint = FALSE, benchmarks = character(0),
+                             label = "analogues, region by region (real-time)")
+reg_cv <- analogue_evaluate(inc_reg, origins = origins, window = 5, v = 3,
+                            horizon = 1:10, library = "cv", benchmarks = character(0),
+                            label = "analogues (paper-style CV)")
+reg <- rbind(reg_joint$scores, reg_sep$scores, reg_cv$scores)
+pal2 <- c(pal[1:2], "analogues, region by region (real-time)" = "#009E73", pal[3:4])
+```
+
+```{r fig-regional, fig.width = 7.5, fig.height = 3.8}
+plot_scores(reg, pal2[c(1, 2, 3, 4, 5)])
+```
+
+```{r reg-numbers, include = FALSE}
+rg <- function(m, hh, what) reg[[what]][reg$method == m & reg$h == hh]
+```
+
+Joint matching is ahead in correlation at every horizon, and the gap widens with the horizon. At 1 and 4
+weeks it is modest (correlation `r f2(rg("analogues (real-time)", 1, "cor"))` against
+`r f2(rg("analogues, region by region (real-time)", 1, "cor"))` at 1 week, and
+`r f2(rg("analogues (real-time)", 4, "cor"))` against
+`r f2(rg("analogues, region by region (real-time)", 4, "cor"))` at 4); at 6 weeks it is
+`r f2(rg("analogues (real-time)", 6, "cor"))` against
+`r f2(rg("analogues, region by region (real-time)", 6, "cor"))`, and at 10 weeks
+`r f2(rg("analogues (real-time)", 10, "cor"))` against
+`r f2(rg("analogues, region by region (real-time)", 10, "cor"))`. Pooling the regions makes the
+current state of the epidemic better determined: eleven noisy windows pointing at the same part
+of the epidemic curve identify the analogous weeks more reliably than one does.
+
+Against the benchmarks the pattern is as for the national series: AR and persistence are about
+as good as the analogues at 1 to 2 weeks (correlation `r f2(rg("AR", 1, "cor"))` for AR against
+`r f2(rg("analogues (real-time)", 1, "cor"))` at 1 week, `r f2(rg("AR", 2, "cor"))` against
+`r f2(rg("analogues (real-time)", 2, "cor"))` at 2), but AR drops to
+`r f2(rg("AR", 5, "cor"))` at 5 weeks where the joint analogue forecast keeps
+`r f2(rg("analogues (real-time)", 5, "cor"))`. In RMSE the joint analogues are below AR from
+2 weeks ahead (`r f2(rg("analogues (real-time)", 2, "rmse"))` against
+`r f2(rg("AR", 2, "rmse"))` at 2 weeks).
+
+## Caveats
+
+* **Eight seasons is a very small library.** The paper had 18. Treat all numbers as indicative;
+  a serious comparison would use a nested scheme that tunes only on seasons before the one
+  being forecast.
+* **Paper-style cross-validation is a tuning device, not a performance estimate.** Whether it
+  is optimistic or pessimistic depends on whether the other seasons resemble the one being
+  forecast.
+* **Simplifications relative to the paper:** epidemic weeks from a 5%-of-peak rule instead of a
+  periodic regression; an AR benchmark without seasonal terms; incidence from notified cases and
+  year-end populations; 52-week years as indexed by the package; Bavaria and Baden-Württemberg
+  (11 regions) instead of France (21 regions).
+
+## References
+
+* Viboud C, Boëlle P-Y, Carrat F, Valleron A-J, Flahault A (2003). Prediction of the spread of
+  influenza epidemics by the method of analogues. *American Journal of Epidemiology*
+  158(10):996-1006. doi:10.1093/aje/kwg239
+* `fluBYBW` data: Robert Koch-Institut, SurvStat, via the **surveillance** package; first
+  analysed in Paul M, Held L (2011), *Statistics in Medicine* 30:1118-1136.
+
+```{r cleanup, include = FALSE}
+options(op)
+```
