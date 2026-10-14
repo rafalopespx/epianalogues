@@ -1,0 +1,76 @@
+# epianalogues
+
+Forecasting epidemic time series with the **method of analogues**, as applied to
+influenza-like illness by Viboud et al. (2003, *American Journal of Epidemiology*
+158:996-1006, [doi:10.1093/aje/kwg239](https://doi.org/10.1093/aje/kwg239)).
+
+The current state of an epidemic is described by the last few weeks of incidence in one
+or several regions. The historical weeks whose recent past is most similar (nearest
+neighbours in squared Euclidean distance) are located, and the forecast is a weighted
+average of what happened after them. No transmission model, seasonal term or
+distributional assumption is needed.
+
+## Installation
+
+```r
+# from a source tarball
+install.packages("epianalogues_0.1.0.tar.gz", repos = NULL, type = "source")
+```
+
+## Example
+
+```r
+library(epianalogues)
+
+regions <- as.matrix(sim_flu[, grep("^region_", names(sim_flu))])
+
+# forecast the next 1-6 weeks in all five regions, matched jointly
+analogue_forecast(regions, horizon = 1:6, window = 5, v = 5)
+
+# score real-time forecasts against naive and AR benchmarks
+ew <- epidemic_weeks(rowSums(regions), sim_flu$season)
+origins <- which(ew$scored & sim_flu$season >= 2005)
+analogue_evaluate(regions, origins = origins, horizon = 1:8)
+
+# grid search over window length, number of neighbours and weighting
+analogue_tune(regions, origins = which(ew$scored), horizon = c(1, 4, 8))
+```
+
+## Functions
+
+| Function | Purpose |
+|---|---|
+| `analogue_forecast()` | forecast from one origin week, for one or several regions |
+| `analogue_evaluate()` | rolling-origin scores (correlation, RMSE, normalised MSE) against naive and AR benchmarks |
+| `analogue_tune()` | grid search over window, neighbours, weights and horizons |
+| `window_distance()` | the squared-distance matrix used by the engine |
+| `epidemic_weeks()`, `season_of()` | define the epidemic and pre-epidemic weeks to be scored |
+| `aggregate_incidence()` | district counts to regional or national incidence |
+| `sim_flu` | simulated example data (15 seasons, 5 regions) |
+
+Three **library protocols** decide which historical windows may serve as analogues:
+`"prospective"` (real time: only what was known at the origin), `"cv"` (the paper's
+leave-window-out cross-validation, which also uses later seasons and is a tuning device rather
+than a performance estimate) and `"loso"` (leave-one-season-out).
+
+## Vignettes
+
+* *Getting started with epianalogues* uses the simulated `sim_flu` data.
+* *Influenza in Bavaria and Baden-Württemberg* uses real surveillance data from the
+  **surveillance** package and compares the method with persistence and an AR model.
+
+## Limitations
+
+Forecasts are averages of values already in the historical record, so they cannot exceed
+its maximum; matching is on the raw scale by default, so it matches the size of an epidemic
+as well as its shape; and a short record (the paper had 18 epidemics) is a thin library.
+There are no prediction intervals.
+
+## References
+
+Viboud C, Boëlle P-Y, Carrat F, Valleron A-J, Flahault A (2003). Prediction of the spread of
+influenza epidemics by the method of analogues. *American Journal of Epidemiology*
+158(10):996-1006.
+
+Lorenz EN (1969). Atmospheric predictability as revealed by naturally occurring analogues.
+*Journal of the Atmospheric Sciences* 26:636-646.
