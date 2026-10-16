@@ -49,6 +49,9 @@
   </a>
   <ul class="dropdown-menu" role="menu">
 <li>
+      <a href="../articles/dengue-brazil.html">Dengue in the five macro-regions of Brazil</a>
+    </li>
+    <li>
       <a href="../articles/influenza-bybw.html">Influenza in Bavaria and Baden-Württemberg</a>
     </li>
     <li>
@@ -163,7 +166,7 @@ reaches 5% of that season’s peak, plus the four weeks before.</p>
 <span>     main <span class="op">=</span> <span class="st">"Simulated series; shaded weeks are scored"</span><span class="op">)</span></span>
 <span><span class="fu">shade</span><span class="op">(</span><span class="va">ew</span><span class="op">$</span><span class="va">scored</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">total</span><span class="op">)</span></span></code></pre></div>
-<p><img src="introduction_files/figure-html/fig-data-1.png" width="672" style="display: block; margin: auto;"></p>
+<p><img src="introduction_files/figure-html/fig-data-1.png" alt="" width="672" style="display: block; margin: auto;"></p>
 </div>
 <div class="section level2">
 <h2 id="one-forecast">One forecast<a class="anchor" aria-label="anchor" href="#one-forecast"></a>
@@ -204,7 +207,7 @@ weights, are kept in the result (for horizon 1 here):</p>
 region:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">f</span>, series <span class="op">=</span> <span class="st">"region_3"</span>, history <span class="op">=</span> <span class="fl">30</span><span class="op">)</span></span></code></pre></div>
-<p><img src="introduction_files/figure-html/fig-forecast-1.png" width="672" style="display: block; margin: auto;"></p>
+<p><img src="introduction_files/figure-html/fig-forecast-1.png" alt="" width="672" style="display: block; margin: auto;"></p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">obs</span> <span class="op">&lt;-</span> <span class="va">regions</span><span class="op">[</span><span class="va">origin</span> <span class="op">+</span> <span class="fl">1</span><span class="op">:</span><span class="fl">6</span>, <span class="st">"region_3"</span><span class="op">]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>horizon <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">6</span>, forecast <span class="op">=</span> <span class="va">f</span><span class="op">$</span><span class="va">forecast</span><span class="op">[</span>, <span class="st">"region_3"</span><span class="op">]</span>, observed <span class="op">=</span> <span class="va">obs</span><span class="op">)</span></span>
@@ -274,7 +277,7 @@ better than predicting the mean of the scored weeks.</p>
 <code class="sourceCode R"><span><span class="va">op2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>, mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">ev</span>, metric <span class="op">=</span> <span class="st">"cor"</span>, main <span class="op">=</span> <span class="st">"Correlation"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">ev</span>, metric <span class="op">=</span> <span class="st">"nmse"</span>, main <span class="op">=</span> <span class="st">"Normalised squared error"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="introduction_files/figure-html/fig-eval-1.png" width="672" style="display: block; margin: auto;"></p>
+<p><img src="introduction_files/figure-html/fig-eval-1.png" alt="" width="672" style="display: block; margin: auto;"></p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span><span class="va">op2</span><span class="op">)</span></span></code></pre></div>
 <p>In this simulation the autoregressive benchmark is hard to beat: at
@@ -308,7 +311,7 @@ other week, including later ones, serve as an analogue.</p>
 <span><span class="co">#&gt; 6     11 16 8   equal 524 0.647 0.602</span></span></code></pre></div>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">tu</span><span class="op">)</span>    <span class="co"># white cross: best cell for each horizon</span></span></code></pre></div>
-<p><img src="introduction_files/figure-html/fig-tune-1.png" width="720" style="display: block; margin: auto;"></p>
+<p><img src="introduction_files/figure-html/fig-tune-1.png" alt="" width="720" style="display: block; margin: auto;"></p>
 <p>Two cautions apply. The cell with the lowest error is chosen and
 scored on the same weeks, so its score is optimistic. And several best
 cells sit at the edge of the grid (16 neighbours at 4 and 8 weeks, the

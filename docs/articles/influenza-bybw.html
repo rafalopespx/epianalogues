@@ -49,6 +49,9 @@
   </a>
   <ul class="dropdown-menu" role="menu">
 <li>
+      <a href="../articles/dengue-brazil.html">Dengue in the five macro-regions of Brazil</a>
+    </li>
+    <li>
       <a href="../articles/influenza-bybw.html">Influenza in Bavaria and Baden-Württemberg</a>
     </li>
     <li>
@@ -162,7 +165,7 @@ in which national <em>cases</em> reach 5% of that season’s peak, and the
 <span><span class="op">}</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">tdec</span>, <span class="va">inc_nat</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/mtext.html" class="external-link">mtext</a></span><span class="op">(</span><span class="st">"Shaded: epidemic and pre-epidemic weeks used for scoring"</span>, cex <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span></span></code></pre></div>
-<p><img src="influenza-bybw_files/figure-html/fig-data-1.png" width="672" style="display: block; margin: auto;"></p>
+<p><img src="influenza-bybw_files/figure-html/fig-data-1.png" alt="" width="672" style="display: block; margin: auto;"></p>
 </div>
 <div class="section level2">
 <h2 id="a-worked-example">A worked example<a class="anchor" aria-label="anchor" href="#a-worked-example"></a>
@@ -204,7 +207,7 @@ uncertain the forecast is.</p>
 <span>       col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"black"</span>, <span class="st">"black"</span>, <span class="va">cols</span><span class="op">)</span>,</span>
 <span>       legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"current window"</span>, <span class="st">"observed continuation"</span>,</span>
 <span>                  <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"analogue %d: %s (weight %.2f)"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, <span class="va">nb</span><span class="op">$</span><span class="va">when</span>, <span class="va">nb</span><span class="op">$</span><span class="va">weight</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><img src="influenza-bybw_files/figure-html/fig-example-1.png" width="672" style="display: block; margin: auto;"></p>
+<p><img src="influenza-bybw_files/figure-html/fig-example-1.png" alt="" width="672" style="display: block; margin: auto;"></p>
 </div>
 <div class="section level2">
 <h2 id="how-well-does-it-forecast">How well does it forecast?<a class="anchor" aria-label="anchor" href="#how-well-does-it-forecast"></a>
@@ -270,7 +273,7 @@ a plain AR”.</p>
 <span><span class="va">pal</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"analogues (real-time)"</span> <span class="op">=</span> <span class="st">"#0072B2"</span>, <span class="st">"analogues (paper-style CV)"</span> <span class="op">=</span> <span class="st">"#56B4E9"</span>,</span>
 <span>         <span class="st">"AR"</span> <span class="op">=</span> <span class="st">"#D55E00"</span>, <span class="st">"naive"</span> <span class="op">=</span> <span class="st">"#7F7F7F"</span><span class="op">)</span></span>
 <span><span class="fu">plot_scores</span><span class="op">(</span><span class="va">nat</span>, <span class="va">pal</span><span class="op">)</span></span></code></pre></div>
-<p><img src="influenza-bybw_files/figure-html/fig-national-1.png" width="720" style="display: block; margin: auto;"></p>
+<p><img src="influenza-bybw_files/figure-html/fig-national-1.png" alt="" width="720" style="display: block; margin: auto;"></p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/reshape.html" class="external-link">reshape</a></span><span class="op">(</span><span class="va">nat</span><span class="op">[</span><span class="va">nat</span><span class="op">$</span><span class="va">h</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">4</span>, <span class="fl">6</span>, <span class="fl">10</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"method"</span>, <span class="st">"h"</span>, <span class="st">"cor"</span>, <span class="st">"rmse"</span><span class="op">)</span><span class="op">]</span>,</span>
 <span>               idvar <span class="op">=</span> <span class="st">"h"</span>, timevar <span class="op">=</span> <span class="st">"method"</span>, direction <span class="op">=</span> <span class="st">"wide"</span><span class="op">)</span></span>
@@ -377,7 +380,7 @@ weights), using all scored weeks of all 8 seasons.</p>
 <span><span class="co">#&gt;       7  7 10   equal 134 0.808 0.469</span></span></code></pre></div>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">tu</span><span class="op">)</span>    <span class="co"># inverse weights; white cross = best cell</span></span></code></pre></div>
-<p><img src="influenza-bybw_files/figure-html/fig-grid-1.png" width="720" style="display: block; margin: auto;"></p>
+<p><img src="influenza-bybw_files/figure-html/fig-grid-1.png" alt="" width="720" style="display: block; margin: auto;"></p>
 <ul>
 <li>
 <strong>More neighbours than the paper’s 3 are better here.</strong>
@@ -430,7 +433,7 @@ the real-time protocol, at the paper’s window of 5 weeks:</p>
 <span><span class="op">}</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"right"</span>, bty <span class="op">=</span> <span class="st">"n"</span>, lwd <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#009E73"</span>, <span class="st">"#0072B2"</span>, <span class="st">"#CC79A7"</span><span class="op">)</span>,</span>
 <span>       legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">4</span>, <span class="fl">10</span><span class="op">)</span>, <span class="st">"weeks"</span><span class="op">)</span>, cex <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span></span></code></pre></div>
-<p><img src="influenza-bybw_files/figure-html/v-sensitivity-1.png" width="720" style="display: block; margin: auto;"></p>
+<p><img src="influenza-bybw_files/figure-html/v-sensitivity-1.png" alt="" width="720" style="display: block; margin: auto;"></p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span><span class="va">op2</span><span class="op">)</span></span></code></pre></div>
 <p>A single neighbour is the worst choice here too (correlation at 10
@@ -461,7 +464,7 @@ settings in real time:</p>
 <span>  <span class="va">e</span><span class="op">$</span><span class="va">scores</span></span>
 <span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu">plot_scores</span><span class="op">(</span><span class="va">tf_res</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>raw <span class="op">=</span> <span class="st">"#7F7F7F"</span>, sqrt <span class="op">=</span> <span class="st">"#E69F00"</span>, `log(x + 0.05)` <span class="op">=</span> <span class="st">"#009E73"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><img src="influenza-bybw_files/figure-html/transforms-1.png" width="720" style="display: block; margin: auto;"></p>
+<p><img src="influenza-bybw_files/figure-html/transforms-1.png" alt="" width="720" style="display: block; margin: auto;"></p>
 <p>The log distance gives a higher correlation than raw incidence at 3
 to 6 weeks ahead (at 4 weeks: 0.73 against 0.63) and a lower error there
 (RMSE 0.91 against 1.00), while it is worse at 1 week and at 8 to 10
@@ -496,7 +499,7 @@ averaged).</p>
 <span><span class="va">pal2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">pal</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">]</span>, <span class="st">"analogues, region by region (real-time)"</span> <span class="op">=</span> <span class="st">"#009E73"</span>, <span class="va">pal</span><span class="op">[</span><span class="fl">3</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">plot_scores</span><span class="op">(</span><span class="va">reg</span>, <span class="va">pal2</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span>, <span class="fl">4</span>, <span class="fl">5</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span></code></pre></div>
-<p><img src="influenza-bybw_files/figure-html/fig-regional-1.png" width="720" style="display: block; margin: auto;"></p>
+<p><img src="influenza-bybw_files/figure-html/fig-regional-1.png" alt="" width="720" style="display: block; margin: auto;"></p>
 <p>Joint matching is ahead in correlation at every horizon, and the gap
 widens with the horizon. At 1 and 4 weeks it is modest (correlation 0.82
 against 0.78 at 1 week, and 0.43 against 0.42 at 4); at 6 weeks it is

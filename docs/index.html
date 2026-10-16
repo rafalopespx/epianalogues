@@ -50,6 +50,9 @@
   </a>
   <ul class="dropdown-menu" role="menu">
 <li>
+      <a href="articles/dengue-brazil.html">Dengue in the five macro-regions of Brazil</a>
+    </li>
+    <li>
       <a href="articles/influenza-bybw.html">Influenza in Bavaria and Baden-Württemberg</a>
     </li>
     <li>
@@ -147,6 +150,10 @@
 <td><code>sim_flu</code></td>
 <td>simulated example data (15 seasons, 5 regions)</td>
 </tr>
+<tr>
+<td><code>denv_region</code></td>
+<td>Real-world data compiled from SINAN-Dengue dengue notifications in Brazil</td>
+</tr>
 </tbody>
 </table>
 <p>Three <strong>library protocols</strong> decide which historical windows may serve as analogues: <code>"prospective"</code> (real time: only what was known at the origin), <code>"cv"</code> (the paper’s leave-window-out cross-validation, which also uses later seasons and is a tuning device rather than a performance estimate) and <code>"loso"</code> (leave-one-season-out).</p>
@@ -159,6 +166,8 @@
 <em>Getting started with epianalogues</em> uses the simulated <code>sim_flu</code> data.</li>
 <li>
 <em>Influenza in Bavaria and Baden-Württemberg</em> uses real surveillance data from the <strong>surveillance</strong> package and compares the method with persistence and an AR model.</li>
+<li>
+<em>Dengue in the five macro-regions of Brazil</em> uses real notification date from the <strong>SINAN-Dengue</strong> comparing the method with persistence and an AR model, but it shows when it fails to forecast an unprecedent event.</li>
 </ul>
 </div>
 <div class="section level2">

@@ -1,0 +1,573 @@
+---
+title: "Dengue in the five macro-regions of Brazil"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Dengue in the five macro-regions of Brazil}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7,
+                      fig.height = 4, dpi = 96, fig.align = "center")
+op <- options(digits = 3)
+library(epianalogues)
+f2 <- function(x) sprintf("%.2f", x)      # number formatting for inline results
+f1 <- function(x) sprintf("%.1f", x)
+lab <- function(s) sprintf("%d/%02d", s, (s + 1) %% 100)   # season label, e.g. 2023/24
+```
+
+This vignette applies the method of analogues to weekly dengue notifications in the five
+macro-regions of Brazil, 2000 to 2025, from the `denv_region` data set shipped with the
+package. It follows the same steps as the influenza vignette: prepare the series, define the
+weeks to score, look at one forecast, score real-time forecasts against simple benchmarks, and
+explore the settings. Read *Getting started with epianalogues* first for the basic functions.
+
+Dengue differs from influenza in ways that matter for a method that forecasts the future from
+past look-alikes. Transmission never fully stops in much of the country, so there is a
+year-round baseline. Epidemic size has grown strongly over the record. And the 2023/24 season
+was far larger than anything seen before, which tests the method's main limitation directly.
+
+## Data preparation
+
+`denv_region` is in long format, with one row per region and week. The package functions need
+a weeks-by-regions matrix, so the cases and populations are reshaped and the incidence per
+100,000 is recomputed with `aggregate_incidence()`. The national series is the total number
+of cases divided by the total population.
+
+```{r data}
+dv <- as.data.frame(denv_region)
+regions <- c("North", "Northeast", "Center-West", "Southeast", "South")
+to_wide <- function(var) {
+  sapply(regions, function(r) {
+    x <- dv[dv$name_region == r, ]
+    x[[var]][order(x$date)]
+  })
+}
+cases <- to_wide("cases")
+population <- to_wide("population")
+dates <- sort(unique(dv$date))
+n <- length(dates)
+
+inc_reg <- aggregate_incidence(cases, population, group = regions)[, regions]
+inc_nat <- aggregate_incidence(cases, population)[, 1]
+
+# the recomputed regional incidence matches the column shipped with the data
+all.equal(as.vector(inc_reg),
+          as.vector(to_wide("incidence")), check.attributes = FALSE)
+c(weeks = n, first = format(min(dates)), last = format(max(dates)))
+```
+
+## Seasons and scored weeks
+
+In Brazil dengue peaks between February and May and is lowest between August and October,
+so a season is taken to run from August to July. Weeks are numbered from the dates (weeks
+start on Sunday, like Brazilian epidemiological weeks), and `season_of()` with
+`start_week = 31` starts each season in late July or early August. Seasons are labelled by the
+year in which they start, so season 2023 is 2023/24.
+
+```{r seasons}
+year <- as.integer(format(dates, "%Y"))
+week <- as.integer(format(dates, "%U"))
+season <- season_of(year, week, start_week = 31)
+table(season)[c(1:3, 25:27)]
+```
+
+The first season (January to July 2000) and the last one (August to December 2025) are
+incomplete. Both are kept as library data, but neither is scored.
+
+The influenza vignette called a week *epidemic* when national cases reached 5% of that season's
+peak. Because dengue has a substantial year-round baseline, that rule marks almost every week
+of almost every season as epidemic. Here the threshold is raised to 20% of the seasonal peak,
+which still leaves several months per season.
+
+```{r epidemic-weeks}
+ew <- epidemic_weeks(rowSums(cases), season, threshold = 0.2, pre = 4,
+                     exclude = c(1999, 2025))
+ew
+```
+
+```{r fig-data, fig.height = 3.6}
+plot(dates, inc_nat, type = "n", xlab = "", ylab = "Weekly incidence per 100,000",
+     main = "Notified dengue, Brazil")
+r <- rle(ew$scored)
+end <- cumsum(r$lengths)
+start <- end - r$lengths + 1
+for (i in which(r$values)) {
+  rect(dates[start[i]], -10, dates[end[i]] + 7, 1e4, col = "#E69F0040", border = NA)
+}
+lines(dates, inc_nat)
+mtext("Shaded: epidemic and pre-epidemic weeks used for scoring", cex = 0.8)
+```
+
+```{r fig-regions, fig.height = 6}
+op2 <- par(mfrow = c(5, 1), mar = c(2, 4, 1.5, 1), oma = c(1, 0, 0, 0))
+for (r in regions) {
+  plot(dates, inc_reg[, r], type = "l", xlab = "", ylab = "per 100,000",
+       main = r, cex.main = 0.9)
+}
+par(op2)
+```
+
+```{r data-numbers, include = FALSE}
+pk <- tapply(inc_nat, season, max)
+pk <- pk[!names(pk) %in% c("1999", "2025")]
+big <- as.integer(names(which.max(pk)))
+second <- max(pk[names(pk) != as.character(big)])
+```
+
+The record is dominated by `r lab(big)`. Its national peak was
+`r f1(max(pk))` per 100,000 per week, about `r sprintf("%.0f", max(pk) / second)` times the
+highest peak of any earlier season (`r f1(second)`). The regions differ a lot. The Center-West
+had the highest incidence for most of the record. The South had almost no dengue before 2019
+but has had large epidemics since 2020, and the North has a flatter season that peaks earlier
+in the year.
+
+## A worked example: the start of the 2023/24 epidemic
+
+Stand in the middle of the upswing of the 2023/24 season and forecast 1 to 8 weeks ahead from
+the national series, with the paper's settings (window of 5 weeks, 3 neighbours) and only data
+available at the time.
+
+```{r example}
+s23 <- summary(ew)
+t_ex <- s23$onset[s23$season == 2023] + 4
+format(dates[t_ex])
+f <- analogue_forecast(inc_nat, horizon = 1:8, origin = t_ex, window = 5, v = 3)
+nb <- subset(f$neighbours, horizon == 8)
+data.frame(analogue = format(dates[nb$end]), season = lab(season[nb$end]),
+           distance = nb$distance, weight = nb$weight)
+data.frame(horizon = 1:8, forecast = f$forecast[, 1], observed = inc_nat[t_ex + 1:8])
+```
+
+```{r fig-example, fig.height = 4}
+plot(f, history = 30, xlab = "Week index", ylab = "Weekly incidence per 100,000",
+     main = "National forecast made in the 2023/24 upswing")
+```
+
+```{r example-numbers, include = FALSE}
+max_before <- max(inc_nat[seq_len(t_ex)])
+```
+
+At this origin incidence had already reached `r f1(max_before)` per 100,000, more than twice
+the peak of any earlier season. No earlier window looks like this one. The nearest ones come
+from around the peaks of 2021/22 and 2012/13, among the highest points of the earlier record,
+and even they are far away: a squared distance of about
+`r sprintf("%.0f", nb$distance[1])` over 5 weeks is an average difference of about
+`r sprintf("%.0f", sqrt(nb$distance[1] / 5))` per 100,000 per week. What followed those windows
+was the decline after a peak, so the method forecasts a decline: `r f1(f$forecast[8, 1])` at
+8 weeks, against `r f1(inc_nat[t_ex + 8])` observed. A forecast is a weighted average of values
+already in the library, so it could not have exceeded `r f1(max_before)` anyway.
+
+## How well does it forecast in real time?
+
+Forecasts are made from every scored week of the seasons 2009/10 to 2024/25, so that the
+first nine complete seasons serve as the starting library. As in the influenza vignette, the
+benchmarks are the naive forecast (the current value) and a linear autoregressive (AR) model
+refitted at every origin, with order chosen by AIC.
+
+```{r national}
+origins <- which(ew$scored & season >= 2009 & season <= 2024)
+nat <- analogue_evaluate(inc_nat, origins = origins, window = 5, v = 3,
+                         horizon = 1:10, library = "prospective")
+nat
+```
+
+```{r fig-national, fig.width = 7.5, fig.height = 3.6}
+op2 <- par(mfrow = c(1, 2), mar = c(4, 4, 2, 1))
+plot(nat, metric = "cor", main = "Correlation")
+plot(nat, metric = "rmse", main = "RMSE per 100,000")
+par(op2)
+```
+
+```{r nat-numbers, include = FALSE}
+g <- function(sc, m, hh, what) sc[[what]][sc$method == m & sc$h == hh]
+ns <- nat$scores
+```
+
+Pooled over all scored weeks, the AR model is the best of the three at every horizon. At 4
+weeks ahead its correlation is `r f2(g(ns, "AR", 4, "cor"))`, against
+`r f2(g(ns, "naive", 4, "cor"))` for the naive forecast and
+`r f2(g(ns, "analogues", 4, "cor"))` for the analogues. At 8 weeks the figures are
+`r f2(g(ns, "AR", 8, "cor"))`, `r f2(g(ns, "naive", 8, "cor"))` and
+`r f2(g(ns, "analogues", 8, "cor"))`. This is a different picture from influenza, and much of
+it comes from a single season.
+
+### One season dominates the pooled scores
+
+```{r by-season}
+ev4 <- analogue_evaluate(inc_nat, origins = origins, window = 5, v = 3, horizon = 4)
+p <- ev4$predictions
+p$season <- season[p$origin]
+by_season <- aggregate(cbind(se = (observed - forecast)^2) ~ method + season, data = p,
+                       FUN = mean)
+by_season$rmse <- sqrt(by_season$se)
+tab <- reshape(by_season[c("method", "season", "rmse")], idvar = "season",
+               timevar = "method", direction = "wide")
+names(tab) <- sub("rmse.", "", names(tab), fixed = TRUE)
+tab$season <- lab(tab$season)
+tab <- tab[c("season", "analogues", "AR", "naive")]
+rownames(tab) <- NULL
+tab
+```
+
+```{r season-numbers, include = FALSE}
+wins_ar <- sum(tab$analogues < tab$AR)
+wins_naive <- sum(tab$analogues < tab$naive)
+share23 <- with(p[p$method == "analogues", ],
+                sum(((observed - forecast)^2)[season == 2023]) / sum((observed - forecast)^2))
+```
+
+The table gives the 4-week-ahead RMSE in each scored season. The analogues have a lower error
+than AR in `r wins_ar` of the `r nrow(tab)` seasons, and lower than the naive forecast in
+`r wins_naive`. But the error in 2023/24 is about
+`r sprintf("%.0f", max(tab$analogues) / max(tab$analogues[tab$season != "2023/24"]))` times
+larger than in any other season. That one season accounts for `r sprintf("%.0f", 100 * share23)`% of the analogues'
+total squared error at 4 weeks.
+
+```{r fig-2023, fig.height = 4}
+s <- 2023
+idx <- which(season == s)
+pp <- p[p$season == s, ]
+plot(dates[idx], inc_nat[idx], type = "l", lwd = 2, xlab = "",
+     ylab = "Weekly incidence per 100,000",
+     ylim = range(0, inc_nat[idx], pp$forecast),
+     main = "2023/24: observed and 4-week-ahead forecasts at the target week")
+for (m in c("analogues", "AR")) {
+  q <- pp[pp$method == m, ]
+  lines(dates[q$target], q$forecast, lwd = 2,
+        col = c(analogues = "#0072B2", AR = "#D55E00")[[m]])
+}
+legend("topleft", bty = "n", lwd = 2, col = c("black", "#0072B2", "#D55E00"),
+       legend = c("observed", "analogues", "AR"))
+```
+
+During the rise the analogue forecasts stay low, and for several weeks they even fall,
+because the nearest windows are the peaks of earlier epidemics, which were followed by
+declines. The AR model extrapolates the growth and follows the rise more closely, although it
+also falls well short of the peak. Once the season's own large values are in the library the
+analogues can reproduce them: the highest 4-week forecast in that season is
+`r f1(max(pp$forecast[pp$method == "analogues"]))`, against an observed peak of
+`r f1(max(inc_nat[idx]))`. By then the peak has passed, and the forecasts stay high while
+incidence falls.
+
+Scoring the same origins without 2023/24 gives a different balance:
+
+```{r without-2023}
+o2 <- origins[season[origins] != 2023]
+nat2 <- analogue_evaluate(inc_nat, origins = o2, window = 5, v = 3,
+                          horizon = c(1, 2, 4, 6, 8, 10))
+nat2
+```
+
+```{r nat2-numbers, include = FALSE}
+n2 <- nat2$scores
+```
+
+Without the record season the AR model is still best at 1 to 2 weeks. At 8 weeks, though, the
+analogues have the highest correlation (`r f2(g(n2, "analogues", 8, "cor"))` against
+`r f2(g(n2, "AR", 8, "cor"))` for AR and `r f2(g(n2, "naive", 8, "cor"))` for the naive
+forecast) and the lowest RMSE (`r f2(g(n2, "analogues", 8, "rmse"))` against
+`r f2(g(n2, "AR", 8, "rmse"))` and `r f2(g(n2, "naive", 8, "rmse"))`). In seasons that resemble
+earlier ones the method behaves much as it does for influenza. It is the unprecedented season
+that it cannot handle.
+
+## Settings
+
+### Distance on the log scale
+
+Epidemic size varies by more than an order of magnitude across seasons, so it is natural to
+ask whether matching on the log scale helps, as it did at 3 to 6 weeks for influenza.
+
+```{r transform}
+lg <- function(z) log(z + 1)
+nat_log <- analogue_evaluate(inc_nat, origins = origins, window = 5, v = 3,
+                             horizon = c(1, 2, 4, 6, 8, 10), transform = lg,
+                             benchmarks = character(0), label = "analogues, log(x + 1)")
+rbind(ns[ns$method == "analogues" & ns$h %in% c(1, 2, 4, 6, 8, 10), ], nat_log$scores)
+```
+
+```{r log-numbers, include = FALSE}
+nl <- nat_log$scores
+log_better <- sum(nl$cor > ns$cor[ns$method == "analogues" & ns$h %in% nl$h])
+```
+
+Here it does not help. The log distance gives a higher correlation at only `r log_better` of
+the `r nrow(nl)` horizons, and the differences in both scores are small. A plausible reason is
+that the forecast is still an average of untransformed values from the same library, so it
+has the same ceiling whatever scale is used for matching.
+
+### Window length and number of neighbours
+
+```{r grid}
+tu <- analogue_tune(inc_nat, origins = which(ew$scored), window = c(1:8, 10, 12),
+                    v = 1:16, horizon = c(1, 4, 8), library = "cv")
+tu
+```
+
+```{r fig-grid, fig.width = 7.5, fig.height = 3}
+plot(tu)    # inverse weights; white cross = best cell
+```
+
+```{r grid-numbers, include = FALSE}
+gr <- tu$grid[tu$grid$weights == "inverse", ]
+cell <- function(w, v, h) gr$nmse[gr$window == w & gr$v == v & gr$h == h]
+```
+
+Under the paper's cross-validation the picture resembles the influenza results: a single
+neighbour is a poor choice, and more neighbours help at the longer horizons. With a window of
+5 weeks, the criterion at 8 weeks ahead is `r f2(cell(5, 1, 8))` with one neighbour,
+`r f2(cell(5, 3, 8))` with three and `r f2(cell(5, 16, 8))` with sixteen; values above 1 are
+worse than forecasting the mean. At 1 week the best window is a single week, which amounts to
+little more than finding past weeks at the same level.
+
+The cross-validation criterion is much worse than the real-time scores above at short horizons
+(at 1 week, `r f2(cell(5, 3, 1))` against `r f2(g(ns, "analogues", 1, "nmse"))` in real
+time). The cross-validation library excludes every window overlapping the origin's window and
+horizon, so the weeks just before the origin can never serve as analogues. In real time they
+can, and at 1 to 2 weeks ahead they are usually the closest analogues available. This is
+also a likely reason why the real-time forecasts at short horizons are close to the naive
+forecast.
+
+A setting chosen this way should be confirmed in real time:
+
+```{r v-realtime}
+v16 <- analogue_evaluate(inc_nat, origins = o2, window = 5, v = 16,
+                         horizon = c(1, 4, 8), benchmarks = character(0),
+                         label = "analogues, v = 16")
+rbind(n2[n2$method == "analogues" & n2$h %in% c(1, 4, 8), ], v16$scores)
+```
+
+```{r v16-numbers, include = FALSE}
+v16s <- v16$scores
+a3 <- function(hh, what) g(n2, "analogues", hh, what)
+```
+
+Excluding 2023/24, 16 neighbours instead of 3 raise the correlation at 8 weeks from
+`r f2(a3(8, "cor"))` to `r f2(g(v16s, "analogues, v = 16", 8, "cor"))` (the RMSE hardly
+changes) and lower the RMSE at 4 weeks from `r f2(a3(4, "rmse"))` to
+`r f2(g(v16s, "analogues, v = 16", 4, "rmse"))`, but raise the RMSE at 1 week from
+`r f2(a3(1, "rmse"))` to `r f2(g(v16s, "analogues, v = 16", 1, "rmse"))`. As for influenza,
+the best number of neighbours depends on the horizon.
+
+## From national to regional forecasts
+
+```{r regional}
+H <- c(1, 2, 4, 6, 8, 10)
+reg_joint <- analogue_evaluate(inc_reg, origins = origins, window = 5, v = 3,
+                               horizon = H, label = "analogues, joint")
+reg_sep <- analogue_evaluate(inc_reg, origins = origins, window = 5, v = 3,
+                             horizon = H, joint = FALSE, benchmarks = character(0),
+                             label = "analogues, region by region")
+reg <- rbind(reg_joint$scores, reg_sep$scores)
+reg[order(reg$h, reg$method), c("method", "h", "cor", "rmse")]
+```
+
+```{r reg-numbers, include = FALSE}
+rj <- function(hh, what) g(reg, "analogues, joint", hh, what)
+rs <- function(hh, what) g(reg, "analogues, region by region", hh, what)
+```
+
+Unlike influenza in Bavaria and Baden-Württemberg, joint matching does not help here.
+Matching each region on its own history gives about the same correlation at 1 week and a
+higher one from 2 weeks on (`r f2(rs(4, "cor"))` against `r f2(rj(4, "cor"))` at 4 weeks,
+`r f2(rs(8, "cor"))` against `r f2(rj(8, "cor"))` at 8); the RMSE is similar. The five
+macro-regions cover very different climates, from the equatorial North to the temperate South,
+and their seasons differ in timing and shape. Plausibly, a window that matches all five at
+once is a compromise that suits none of them well. As nationally, the AR model has the best regional scores when 2023/24 is
+included.
+
+## Removing 2023/24 from the library
+
+The 2023/24 season had no analogue in the earlier record. It also became part of the library
+for every later forecast, and it may then do harm of its own: a 2024/25 window that happens to
+resemble the start of 2023/24 brings that season's exceptional continuation into the forecast.
+One response is to drop the season from the data and keep everything else, including 2024/25.
+
+Dropping rows joins the end of 2022/23 (late July 2023) directly to the start of 2024/25
+(early August 2024). Windows that straddle the join mix the two seasons, but both sides are in
+the off-season, when incidence is low and flat, so the join is a small discontinuity:
+
+```{r drop-2023}
+keep <- season != 2023
+inc_nat_k <- inc_nat[keep]
+inc_reg_k <- inc_reg[keep, ]
+season_k <- season[keep]
+dates_k <- dates[keep]
+scored_k <- ew$scored[keep]
+
+join <- which(diff(dates_k) > 7)
+data.frame(week = format(dates_k[join + (-1:2)]), season = lab(season_k[join + (-1:2)]),
+           incidence = inc_nat_k[join + (-1:2)])
+```
+
+The same scored weeks are then forecast with and without 2023/24 in the data. In real time
+(`library = "prospective"`), forecasts made before August 2023 never see 2023/24 anyway, so
+only the 2024/25 origins can change. The comparison therefore focuses on 2024/25, nationally
+and region by region.
+
+```{r drop-2024-25}
+H <- c(1, 2, 4, 6, 8, 10)
+o24 <- which(ew$scored & season == 2024)
+o24_k <- which(scored_k & season_k == 2024)
+
+with_nat <- analogue_evaluate(inc_nat, origins = o24, horizon = H,
+                              label = "with 2023/24")
+without_nat <- analogue_evaluate(inc_nat_k, origins = o24_k, horizon = H,
+                                 benchmarks = character(0), label = "without 2023/24")
+rbind(with_nat$scores, without_nat$scores)[, c("method", "h", "cor", "rmse")]
+```
+
+```{r drop-regional}
+with_reg <- analogue_evaluate(inc_reg, origins = o24, horizon = H, joint = FALSE,
+                              benchmarks = character(0), label = "with 2023/24")
+without_reg <- analogue_evaluate(inc_reg_k, origins = o24_k, horizon = H, joint = FALSE,
+                                 benchmarks = character(0), label = "without 2023/24")
+rmse_by_region <- function(ev, hh) {
+  p <- ev$predictions[ev$predictions$h == hh, ]
+  sqrt(tapply((p$observed - p$forecast)^2, p$series, mean))[regions]
+}
+data.frame(region = regions,
+           `4 weeks, with` = rmse_by_region(with_reg, 4),
+           `4 weeks, without` = rmse_by_region(without_reg, 4),
+           `8 weeks, with` = rmse_by_region(with_reg, 8),
+           `8 weeks, without` = rmse_by_region(without_reg, 8),
+           check.names = FALSE, row.names = NULL)
+```
+
+```{r drop-numbers, include = FALSE}
+gn <- function(ev, hh, what) ev$scores[[what]][ev$scores$h == hh & ev$scores$method != "naive" &
+                                                 ev$scores$method != "AR"]
+share_2023 <- function(x) {
+  tt <- o24[o24 + 4 <= n]
+  mean(vapply(tt, function(t) {
+    f <- analogue_forecast(x, horizon = 4, origin = t)
+    mean(season[f$neighbours$end] == 2023)
+  }, 0))
+}
+sh_nat <- share_2023(inc_nat)
+sh_south <- share_2023(inc_reg[, "South"])
+sh_se <- share_2023(inc_reg[, "Southeast"])
+r8w <- rmse_by_region(with_reg, 8)
+r8o <- rmse_by_region(without_reg, 8)
+```
+
+Nationally, removing the season makes little difference, and not in a consistent direction.
+At 8 weeks ahead the RMSE for 2024/25 is `r f2(gn(with_nat, 8, "rmse"))` with 2023/24 in the
+data and `r f2(gn(without_nat, 8, "rmse"))` without it, while the correlation is
+`r f2(gn(with_nat, 8, "cor"))` and `r f2(gn(without_nat, 8, "cor"))`. (In this season the
+analogues beat both benchmarks from 2 weeks ahead either way.) The reason is that the national 2024/25 windows
+rarely matched 2023/24: only `r sprintf("%.0f", 100 * sh_nat)`% of the analogues chosen at
+4 weeks ahead came from that season.
+
+Region by region the picture is different, and it is clearest in the two regions where
+2023/24 was most extreme. In the South, `r sprintf("%.0f", 100 * sh_south)`% of the analogues
+came from 2023/24 (`r sprintf("%.0f", 100 * sh_se)`% in the Southeast), and removing the season
+lowers the 8-week RMSE from `r f1(r8w["South"])` to `r f1(r8o["South"])` per 100,000. In the
+Southeast it falls from `r f1(r8w["Southeast"])` to `r f1(r8o["Southeast"])` at 8 weeks,
+although it rises slightly at 4 weeks. In the other three regions the scores are unchanged or
+almost so.
+
+```{r fig-south, fig.height = 4}
+r <- "South"
+idx <- which(season == 2024)
+pw <- with_reg$predictions
+pw <- pw[pw$series == r & pw$h == 8, ]
+po <- without_reg$predictions
+po <- po[po$series == r & po$h == 8, ]
+po$target_date <- dates_k[po$target]
+plot(dates[idx], inc_reg[idx, r], type = "l", lwd = 2, xlab = "",
+     ylab = "Weekly incidence per 100,000",
+     ylim = range(0, inc_reg[idx, r], pw$forecast, po$forecast),
+     main = "South, 2024/25: 8-week-ahead forecasts at the target week")
+lines(dates[pw$target], pw$forecast, lwd = 2, col = "#D55E00")
+lines(po$target_date, po$forecast, lwd = 2, col = "#0072B2")
+legend("topleft", bty = "n", lwd = 2, col = c("black", "#D55E00", "#0072B2"),
+       legend = c("observed", "analogues, with 2023/24", "analogues, without 2023/24"))
+```
+
+```{r south-numbers, include = FALSE}
+peak_with <- max(pw$forecast)
+peak_without <- max(po$forecast)
+peak_obs <- max(inc_reg[idx, r])
+```
+
+In the South, when windows from 2023/24 are among the analogues, what followed them in that
+season is carried into the forecast: with 2023/24 in the library the 8-week forecasts climb to `r f1(peak_with)` per 100,000 in May
+and June 2025, when observed incidence was falling; the season's observed peak was
+`r f1(peak_obs)`. Without 2023/24 the forecasts still overshoot, to `r f1(peak_without)`, but
+far less.
+
+The cross-validation library uses every season except the one being forecast, so there
+removing 2023/24 affects all origins, not only 2024/25. Pooled over the same scored weeks as
+before (2009/10 to 2024/25, excluding 2023/24 itself):
+
+```{r drop-cv}
+o_all <- which(ew$scored & season >= 2009 & season <= 2024 & season != 2023)
+o_all_k <- which(scored_k & season_k >= 2009 & season_k <= 2024)
+cv_with <- analogue_evaluate(inc_nat, origins = o_all, horizon = H, library = "cv",
+                             benchmarks = character(0), label = "cv, with 2023/24")
+cv_without <- analogue_evaluate(inc_nat_k, origins = o_all_k, horizon = H, library = "cv",
+                                benchmarks = character(0), label = "cv, without 2023/24")
+rbind(cv_with$scores, cv_without$scores)[, c("method", "h", "cor", "rmse", "nmse")]
+```
+
+```{r cv-numbers, include = FALSE}
+cvw <- cv_with$scores
+cvo <- cv_without$scores
+```
+
+With the season removed, the cross-validated scores are the same at 1 to 4 weeks and
+somewhat better from 6 weeks on (at 10 weeks, correlation `r f2(cvo$cor[cvo$h == 10])` against
+`r f2(cvw$cor[cvw$h == 10])`, RMSE `r f2(cvo$rmse[cvo$h == 10])` against
+`r f2(cvw$rmse[cvw$h == 10])`). When the library can draw on all seasons, the exceptional one
+seems to add more misleading analogues than useful ones.
+
+So excluding a season with no precedent can improve the forecasts of later, more ordinary
+seasons, where that season would otherwise be picked as an analogue. Here that mattered most for
+the South and Southeast in 2024/25, and for the cross-validated scores at long horizons. It
+does nothing for the exceptional season itself, which is still unforecastable. And the decision
+to drop a season is made with hindsight. In real time it would be a judgement call about
+whether an ongoing season is likely to be representative of future ones, so a result like this
+one is best treated as a sensitivity analysis rather than as a routine step.
+
+## What this example shows
+
+* **The record season is out of reach.** Forecasts are averages of what followed earlier
+  windows, so an epidemic much larger than anything in the library is under-forecast until its
+  own values enter the library. In 2023/24 that was too late to be useful.
+* **Pooled scores can hide this.** One season produced most of the squared error. Report scores
+  by season as well as pooled.
+* **In ordinary seasons the method is competitive at longer horizons.** Without 2023/24 it has
+  the best correlation and RMSE at 8 weeks ahead nationally, while the AR model is better at
+  1 to 2 weeks.
+* **An unprecedented season can also hurt later forecasts.** Removing 2023/24 from the data
+  improved the 2024/25 forecasts in the South and Southeast, and the cross-validated scores at
+  long horizons, while leaving the national real-time scores almost unchanged.
+* **Joint regional matching is not automatically better.** It helped for 11 neighbouring
+  German regions with synchronous epidemics, but not for Brazil's climatically diverse
+  macro-regions.
+
+## Caveats
+
+* The data are notifications of suspected cases, and reporting practice, case definitions and
+  population at risk changed over 26 years. Part of the growth in incidence may reflect
+  reporting rather than transmission.
+* Dengue dynamics depend on which serotypes circulate and on population immunity, neither of
+  which a window of recent incidence captures.
+* The definition of scored weeks (20% of the seasonal peak, August-July seasons) is a choice
+  made for this example, and so are the settings compared. With 25 complete seasons the library
+  is larger than in the influenza example, but conclusions about settings are still
+  indicative.
+
+## References
+
+* Viboud C, Boëlle P-Y, Carrat F, Valleron A-J, Flahault A (2003). Prediction of the spread of
+  influenza epidemics by the method of analogues. *American Journal of Epidemiology*
+  158(10):996-1006. doi:10.1093/aje/kwg239
+* Data: SINAN-Dengue, Brazilian Ministry of Health, aggregated to macro-regions; see
+  `?denv_region`.
+
+```{r cleanup, include = FALSE}
+options(op)
+```

@@ -32,3 +32,28 @@
 #' matplot(as.matrix(sim_flu[, grep("^region_", names(sim_flu))]), type = "l",
 #'         lty = 1, xlab = "Week", ylab = "Incidence per 100,000")
 "sim_flu"
+
+#' Weekly dengue notifications for all 5 macro regions of Brazil
+#' 
+#' A dataset comprising weekly notifications of dengue diagnosed cases in all 5 regions of Brazil
+#' The dataset comprises notificaitons from 2000 to 2025 gathered together from the raw notifications from SINAN-Dengue notification system.
+#' SINAN-Dengue is the Brazilian national notification system for any suspected dengue cases, which after is there notified is tested for denv, chikv, and zikv.
+#' The dataset comprises 26 years of weekly notifications, grouped for all the 5 macro regions of Brazil. 
+#' Also, the dataset comprise yearly estimates of population within each macro region of Brazil.
+#' Which is used to calculate incidence rate. The dataset do **NOT** contatin any individual level information
+#' 
+#' @format A data frame with 6785 rows (26 seasons, or years of 52-53 weeks) and 6 variables:
+#' \describe{
+#'  \item{`name_region`}{Name of each of the 5 Brazil's macro regions: "North", "Northeast", "Center-West", "Southeast", and "South";}
+#'  \item{`date`}{Date of first day of epiweek in Date format;}
+#'  \item{`cases`}{Cases counts;}
+#'  \item{`year`}{calendar year of the week;}
+#'  \item{`population`}{yearly population estimates;}
+#'  \item{`incidence`}{estimated incidence rate (cases per 100k pop.);}
+#' }
+#' @source SINAN-Dengue: https://portalsinan.saude.gov.br/sinan-dengue-chikungunya
+#' @examples
+#' head(denv_region)
+#' plot(x = denv_region$date, y = denv_region$cases, type = "l", xlab = "Date\n(Weeks)", 
+#' ylab = "Total Number of Cases", col = "steelblue")
+"denv_region"
