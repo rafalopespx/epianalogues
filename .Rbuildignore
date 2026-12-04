@@ -10,3 +10,4 @@
 ^CRAN-SUBMISSION$
 ^README\.Rmd$
 ^\.DS_Store$
+^man/figures/.*\.svg$
