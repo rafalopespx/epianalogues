@@ -1,0 +1,146 @@
+# epianalogues
+
+Forecasting epidemic time series with the **method of analogues**, as
+applied to influenza-like illness by Viboud et al. (2003, *American
+Journal of Epidemiology* 158:996-1006,
+[doi:10.1093/aje/kwg239](https://doi.org/10.1093/aje/kwg239)).
+
+The current state of an epidemic is described by the last few weeks of
+incidence in one or several regions. The historical weeks whose recent
+past is most similar (nearest neighbours in squared Euclidean distance)
+are located, and the forecast is a weighted average of what happened
+after them. No transmission model, seasonal term or distributional
+assumption is needed.
+
+## Installation
+
+\
+`# from CRAN (once released)`\
+[`install.packages`](https://rdrr.io/r/utils/install.packages.html)`(``"epianalogues"``)`\
+\
+`# development version from GitHub`\
+`# install.packages("remotes")`\
+`remotes``::`[`install_github`](https://remotes.r-lib.org/reference/install_github.html)`(``"rafalopespx/epianalogues"``, build_vignettes ``=`` ``TRUE``)`
+
+Documentation and vignettes:
+<https://rafalopespx.github.io/epianalogues/>
+
+## Example
+
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`epianalogues`](https://github.com/rafalopespx/epianalogues)`)`\
+\
+`regions`` ``<-`` `[`as.matrix`](https://rdrr.io/r/base/matrix.html)`(``sim_flu``[``, `[`grep`](https://rdrr.io/r/base/grep.html)`(``"^region_"``, `[`names`](https://rdrr.io/r/base/names.html)`(``sim_flu``)``)``]``)`\
+\
+`# forecast the next 1-6 weeks in all five regions, matched jointly`\
+[`analogue_forecast`](https://rafalopespx.github.io/epianalogues/reference/analogue_forecast.md)`(``regions``, horizon ``=`` ``1``:``6``, window ``=`` ``5``, v ``=`` ``5``)`\
+\
+`# score real-time forecasts against naive and AR benchmarks`\
+`ew`` ``<-`` `[`epidemic_weeks`](https://rafalopespx.github.io/epianalogues/reference/epidemic_weeks.md)`(`[`rowSums`](https://rdrr.io/r/base/colSums.html)`(``regions``)``, ``sim_flu``$``season``)`\
+`origins`` ``<-`` `[`which`](https://rdrr.io/r/base/which.html)`(``ew``$``scored`` ``&`` ``sim_flu``$``season`` ``>=`` ``2005``)`\
+[`analogue_evaluate`](https://rafalopespx.github.io/epianalogues/reference/analogue_evaluate.md)`(``regions``, origins ``=`` ``origins``, horizon ``=`` ``1``:``8``)`\
+\
+`# grid search over window length, number of neighbours and weighting`\
+[`analogue_tune`](https://rafalopespx.github.io/epianalogues/reference/analogue_tune.md)`(``regions``, origins ``=`` `[`which`](https://rdrr.io/r/base/which.html)`(``ew``$``scored``)``, horizon ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``1``, ``4``, ``8``)``)`
+
+## Functions
+
+| Function | Purpose |
+|----|----|
+| [`analogue_forecast()`](https://rafalopespx.github.io/epianalogues/reference/analogue_forecast.md) | forecast from one origin week, for one or several regions |
+| [`analogue_evaluate()`](https://rafalopespx.github.io/epianalogues/reference/analogue_evaluate.md) | rolling-origin scores (correlation, RMSE, normalised MSE) against naive and AR benchmarks |
+| [`analogue_tune()`](https://rafalopespx.github.io/epianalogues/reference/analogue_tune.md) | grid search over window, neighbours, weights and horizons |
+| [`window_distance()`](https://rafalopespx.github.io/epianalogues/reference/window_distance.md) | the squared-distance matrix used by the engine |
+| [`epidemic_weeks()`](https://rafalopespx.github.io/epianalogues/reference/epidemic_weeks.md), [`season_of()`](https://rafalopespx.github.io/epianalogues/reference/season_of.md) | define the epidemic and pre-epidemic weeks to be scored |
+| [`aggregate_incidence()`](https://rafalopespx.github.io/epianalogues/reference/aggregate_incidence.md) | district counts to regional or national incidence |
+| `sim_flu` | simulated example data (15 seasons, 5 regions) |
+| `denv_region` | weekly dengue notifications in Brazil’s five macro-regions, 2000-2025 |
+| `denv_region` | Real-world data compiled from SINAN-Dengue dengue notifications in Brazil |
+
+Three **library protocols** decide which historical windows may serve as
+analogues: `"prospective"` (real time: only what was known at the
+origin), `"cv"` (the paper’s leave-window-out cross-validation, which
+also uses later seasons and is a tuning device rather than a performance
+estimate) and `"loso"` (leave-one-season-out).
+
+## Vignettes
+
+- *Getting started with epianalogues* uses the simulated `sim_flu` data.
+- *Influenza in Bavaria and Baden-Württemberg* uses real surveillance
+  data from the **surveillance** package and compares the method with
+  persistence and an AR model.
+- *Dengue in the five macro-regions of Brazil* uses notification data
+  from SINAN-Dengue (`denv_region`), compares the method with
+  persistence and an AR model, and shows how it fails for an
+  unprecedented epidemic (2023/24) and what removing that season does.
+
+## Limitations
+
+Forecasts are averages of values already in the historical record, so
+they cannot exceed its maximum; matching is on the raw scale by default,
+so it matches the size of an epidemic as well as its shape; and a short
+record (the paper had 18 epidemics) is a thin library. There are no
+prediction intervals.
+
+## References
+
+Viboud C, Boëlle P-Y, Carrat F, Valleron A-J, Flahault A (2003).
+Prediction of the spread of influenza epidemics by the method of
+analogues. *American Journal of Epidemiology* 158(10):996-1006.
+
+Lorenz EN (1969). Atmospheric predictability as revealed by naturally
+occurring analogues. *Journal of the Atmospheric Sciences* 26:636-646.
+
+# Package index
+
+## Forecasting
+
+- [`analogue_forecast()`](https://rafalopespx.github.io/epianalogues/reference/analogue_forecast.md)
+  [`as.data.frame(`*`<analogue_forecast>`*`)`](https://rafalopespx.github.io/epianalogues/reference/analogue_forecast.md)
+  [`plot(`*`<analogue_forecast>`*`)`](https://rafalopespx.github.io/epianalogues/reference/analogue_forecast.md)
+  : Forecast an epidemic time series with the method of analogues
+- [`analogue_evaluate()`](https://rafalopespx.github.io/epianalogues/reference/analogue_evaluate.md)
+  [`as.data.frame(`*`<analogue_evaluation>`*`)`](https://rafalopespx.github.io/epianalogues/reference/analogue_evaluate.md)
+  [`plot(`*`<analogue_evaluation>`*`)`](https://rafalopespx.github.io/epianalogues/reference/analogue_evaluate.md)
+  : Rolling-origin evaluation of analogue forecasts
+- [`analogue_tune()`](https://rafalopespx.github.io/epianalogues/reference/analogue_tune.md)
+  [`summary(`*`<analogue_tune>`*`)`](https://rafalopespx.github.io/epianalogues/reference/analogue_tune.md)
+  [`plot(`*`<analogue_tune>`*`)`](https://rafalopespx.github.io/epianalogues/reference/analogue_tune.md)
+  : Grid-search tuning of the analogue method
+- [`window_distance()`](https://rafalopespx.github.io/epianalogues/reference/window_distance.md)
+  : Squared Euclidean distances between all windows of a series
+
+## Preparing surveillance data
+
+- [`epidemic_weeks()`](https://rafalopespx.github.io/epianalogues/reference/epidemic_weeks.md)
+  [`summary(`*`<epidemic_weeks>`*`)`](https://rafalopespx.github.io/epianalogues/reference/epidemic_weeks.md)
+  : Identify epidemic and pre-epidemic weeks
+- [`season_of()`](https://rafalopespx.github.io/epianalogues/reference/season_of.md)
+  : Season labels for weekly surveillance data
+- [`aggregate_incidence()`](https://rafalopespx.github.io/epianalogues/reference/aggregate_incidence.md)
+  : Aggregate case counts to regional or national incidence
+
+## Data
+
+- [`sim_flu`](https://rafalopespx.github.io/epianalogues/reference/sim_flu.md)
+  : Simulated weekly influenza-like-illness incidence for five regions
+- [`denv_region`](https://rafalopespx.github.io/epianalogues/reference/denv_region.md)
+  : Weekly dengue notifications in the five macro-regions of Brazil
+
+## Package
+
+- [`epianalogues`](https://rafalopespx.github.io/epianalogues/reference/epianalogues-package.md)
+  [`epianalogues-package`](https://rafalopespx.github.io/epianalogues/reference/epianalogues-package.md)
+  : epianalogues: Forecasting Epidemic Time Series with the Method of
+  Analogues
+
+# Articles
+
+### Vignettes
+
+- [Getting started with
+  epianalogues](https://rafalopespx.github.io/epianalogues/articles/introduction.md):
+- [Influenza in Bavaria and
+  Baden-Württemberg](https://rafalopespx.github.io/epianalogues/articles/influenza-bybw.md):
+- [Dengue in the five macro-regions of
+  Brazil](https://rafalopespx.github.io/epianalogues/articles/dengue-brazil.md):

@@ -1,8 +1,11 @@
-pandoc: 3.12.1
-pkgdown: 2.1.1
+pandoc: '3.14'
+pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
   dengue-brazil: dengue-brazil.html
   influenza-bybw: influenza-bybw.html
   introduction: introduction.html
-last_built: 2026-10-16T18:17Z
+last_built: 2026-12-04T12:39Z
+urls:
+  reference: https://rafalopespx.github.io/epianalogues/reference
+  article: https://rafalopespx.github.io/epianalogues/articles
