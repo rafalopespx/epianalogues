@@ -172,10 +172,29 @@ def build(name, p):
 </svg>'''
 
 
+def pyramid(svgs, gap=18):
+    """Tessellate three logo SVG strings: svgs[0] on top, svgs[1] bottom-left, svgs[2] bottom-right."""
+    import re
+    dx, dy = W + gap, 444 + gap * 0.866
+    def inner(s, k):
+        body = re.search(r'<svg[^>]*>(.*)</svg>', s, re.S).group(1)
+        for a in ("bg", "hex"):
+            body = body.replace(f'id="{a}"', f'id="{a}{k}"').replace(f'url(#{a})', f'url(#{a}{k})')
+        return body
+    TW, TH = 2 * W + gap, int(dy + H) + 2
+    pos = [((TW - W) / 2, 0), (0, dy), (dx, dy)]
+    g = "\n".join(f'<g transform="translate({x:.1f},{y:.1f})">{inner(s, k)}</g>'
+                  for k, (s, (x, y)) in enumerate(zip(svgs, pos)))
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {TW} {TH}" width="{TW}" height="{TH}">\n{g}\n</svg>'
+
+
 if __name__ == "__main__":
     # usage: FIRA_SEMIBOLD=/path/FiraSans-SemiBold.ttf python3 data-raw/make_logo.py man/figures
-    # then: rsvg-convert -w 480 logo.svg -o logo.png; -w 360 for the logo_<variant>.png files
+    # then: rsvg-convert -w 480 logo.svg -o logo.png; -w 360 for the logo_<variant>.png files;
     out = sys.argv[1]
     for k, v in PALETTES.items():
         open(f"{out}/logo_{k}.svg", "w").write(build(k, v))
-    open(f"{out}/logo.svg", "w").write(build("navy", PALETTES["navy"]))
+    open(f"{out}/logo.svg", "w").write(build("light", PALETTES["light"]))  # main logo
+    open(f"{out}/logo_pyramid.svg", "w").write(
+        pyramid([build(k, PALETTES[k]) for k in ("navy", "light", "teal")]))
+    # logo_pyramid.png: rsvg-convert -w 520

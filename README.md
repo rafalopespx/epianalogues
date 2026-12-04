@@ -1,5 +1,4 @@
-# Epianalogues <img src="man/figures/logo_light.png" align="right" height="240" alt="epianalogues hex logos: ligtht" />
-
+# Epianalogues <img src="man/figures/logo.png" align="right" height="240" alt="epianalogues hex logo" />
 
 Forecasting epidemic time series with the **method of analogues**, as first applied to
 influenza-like illness by Viboud et al. (2003, *American Journal of Epidemiology*
@@ -83,16 +82,16 @@ There are no prediction intervals.
 The hex sticker shows a Lorenz attractor, a nod to Lorenz (1969), who first proposed
 forecasting with naturally occurring analogues, with two nearby states on it marked as an
 analogue pair. Below it is a rising epidemic curve, the recent window that is matched, and a
-forecast with a widening band. It comes in three colour schemes; the navy one is the
+forecast with a widening band. It comes in three colour schemes; the light one is the
 package's main logo.
 
 <p align="center">
-  <img src="man/figures/logo_navy.png" height="200" alt="epianalogues logo, navy" />
-  <img src="man/figures/logo_teal.png" height="200" alt="epianalogues logo, teal" />
-  <img src="man/figures/logo_light.png" height="200" alt="epianalogues logo, light" />
+  <img src="man/figures/logo_navy.png" width="30%" alt="epianalogues logo, navy" />
+  <img src="man/figures/logo_teal.png" width="30%" alt="epianalogues logo, teal" />
+  <img src="man/figures/logo_light.png" width="30%" alt="epianalogues logo, light" />
 </p>
 
-SVG versions (and the three-hex `logo_pyramid` used at the top of this page) are in `man/figures/`, and `data-raw/make_logo.py` regenerates all of them.
+SVG versions, plus a three-hex `logo_pyramid`, are in `man/figures/`, and `data-raw/make_logo.py` regenerates all of them.
 
 ## References
 

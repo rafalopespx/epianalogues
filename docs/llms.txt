@@ -88,7 +88,7 @@ The hex sticker shows a Lorenz attractor, a nod to Lorenz (1969), who
 first proposed forecasting with naturally occurring analogues, with two
 nearby states on it marked as an analogue pair. Below it is a rising
 epidemic curve, the recent window that is matched, and a forecast with a
-widening band. It comes in three colour schemes; the navy one is the
+widening band. It comes in three colour schemes; the light one is the
 package’s main logo.
 
 ![epianalogues logo,
@@ -96,9 +96,8 @@ navy](reference/figures/logo_navy.png)![epianalogues logo,
 teal](reference/figures/logo_teal.png)![epianalogues logo,
 light](reference/figures/logo_light.png)
 
-SVG versions (and the three-hex `logo_pyramid` used at the top of this
-page) are in `man/figures/`, and `data-raw/make_logo.py` regenerates all
-of them.
+SVG versions, plus a three-hex `logo_pyramid`, are in `man/figures/`,
+and `data-raw/make_logo.py` regenerates all of them.
 
 ## References
 

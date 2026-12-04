@@ -62,4 +62,4 @@ Useful links:
 
 ## Author
 
-**Maintainer**: Rafael Lopes <lopes1313@gmail.com>
+**Maintainer**: Rafael Lopes <lopes1313@gmail.com> (0000-0002-9416-6145)

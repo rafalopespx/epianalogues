@@ -2,7 +2,8 @@
 
 ## Authors
 
-- **Rafael Lopes**. Author, maintainer.
+- **Rafael Lopes**. Author, maintainer.\
+  0000-0002-9416-6145
 
 ## Citation
 
