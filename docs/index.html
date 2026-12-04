@@ -6,6 +6,11 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>Forecasting Epidemic Time Series with the Method of Analogues • epianalogues</title>
+<!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="favicon-96x96.png">
+<link rel="icon" type="”image/svg+xml”" href="favicon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" sizes="any" href="favicon.ico">
+<link rel="manifest" href="site.webmanifest">
 <script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
@@ -13,6 +18,7 @@
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Forecasting Epidemic Time Series with the Method of Analogues">
 <meta name="description" content="Short-term forecasting of epidemic time series, for example weekly influenza-like illness incidence, with the non-parametric method of analogues of Viboud and colleagues (2003) &lt;doi:10.1093/aje/kwg239&gt;. The current state of the epidemic is described by the last few weeks of incidence in one or several regions; the historical weeks whose recent past is most similar (nearest neighbours, squared Euclidean distance) are located; and the forecast is a weighted average of what followed them. The package provides single-origin forecasts, rolling-origin evaluation against naive and auto-regressive benchmarks under real-time and cross-validated protocols, grid-search tuning of window length, number of neighbours and weighting, and helpers to define epidemic weeks and to compute regional incidence. Example data include simulated influenza incidence and weekly dengue notifications in the five macro-regions of Brazil, 2000-2025.">
 <meta property="og:description" content="Short-term forecasting of epidemic time series, for example weekly influenza-like illness incidence, with the non-parametric method of analogues of Viboud and colleagues (2003) &lt;doi:10.1093/aje/kwg239&gt;. The current state of the epidemic is described by the last few weeks of incidence in one or several regions; the historical weeks whose recent past is most similar (nearest neighbours, squared Euclidean distance) are located; and the forecast is a weighted average of what followed them. The package provides single-origin forecasts, rolling-origin evaluation against naive and auto-regressive benchmarks under real-time and cross-validated protocols, grid-search tuning of window length, number of neighbours and weighting, and helpers to define epidemic weeks and to compute regional incidence. Example data include simulated influenza incidence and weekly dengue notifications in the five macro-regions of Brazil, 2000-2025.">
+<meta property="og:image" content="https://rafalopespx.github.io/epianalogues/logo.svg">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -55,10 +61,12 @@
 </nav><div class="container template-home">
 <div class="row">
   <main id="main" class="col-md-9"><div class="section level1">
-<div class="page-header"><h1 id="epianalogues">epianalogues<a class="anchor" aria-label="anchor" href="#epianalogues"></a>
-</h1></div>
-<p>Forecasting epidemic time series with the <strong>method of analogues</strong>, as applied to influenza-like illness by Viboud et al. (2003, <em>American Journal of Epidemiology</em> 158:996-1006, <a href="https://doi.org/10.1093/aje/kwg239" class="external-link">doi:10.1093/aje/kwg239</a>).</p>
-<p>The current state of an epidemic is described by the last few weeks of incidence in one or several regions. The historical weeks whose recent past is most similar (nearest neighbours in squared Euclidean distance) are located, and the forecast is a weighted average of what happened after them. No transmission model, seasonal term or distributional assumption is needed.</p>
+<div class="page-header">
+<img src="logo.svg" class="logo" alt=""><h1 id="epianalogues-">Epianalogues <a class="anchor" aria-label="anchor" href="#epianalogues-"></a>
+</h1>
+</div>
+<p>Forecasting epidemic time series with the <strong>method of analogues</strong>, as first applied to influenza-like illness by Viboud et al. (2003, <em>American Journal of Epidemiology</em> 158:996-1006, <a href="https://doi.org/10.1093/aje/kwg239" class="external-link">doi:10.1093/aje/kwg239</a>).</p>
+<p>The current state of an epidemic can be described by the last few weeks of incidence in one or several regions. The historical weeks whose recent past is most similar (nearest neighbours in squared Euclidean distance) are located, and the forecast is a weighted average of what happened after them. No transmission model, seasonal term or distributional assumption is needed.</p>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
@@ -161,6 +169,14 @@
 <h2 id="limitations">Limitations<a class="anchor" aria-label="anchor" href="#limitations"></a>
 </h2>
 <p>Forecasts are averages of values already in the historical record, so they cannot exceed its maximum; matching is on the raw scale by default, so it matches the size of an epidemic as well as its shape; and a short record (the paper had 18 epidemics) is a thin library. There are no prediction intervals.</p>
+</div>
+<div class="section level2">
+<h2 id="logo">Logo<a class="anchor" aria-label="anchor" href="#logo"></a>
+</h2>
+<p>The hex sticker shows a Lorenz attractor, a nod to Lorenz (1969), who first proposed forecasting with naturally occurring analogues, with two nearby states on it marked as an analogue pair. Below it is a rising epidemic curve, the recent window that is matched, and a forecast with a widening band. It comes in three colour schemes; the navy one is the package’s main logo.</p>
+<p align="center">
+<img src="reference/figures/logo_navy.png" height="200" alt="epianalogues logo, navy"><img src="reference/figures/logo_teal.png" height="200" alt="epianalogues logo, teal"><img src="reference/figures/logo_light.png" height="200" alt="epianalogues logo, light"></p>
+<p>SVG versions (and the three-hex <code>logo_pyramid</code> used at the top of this page) are in <code>man/figures/</code>, and <code>data-raw/make_logo.py</code> regenerates all of them.</p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

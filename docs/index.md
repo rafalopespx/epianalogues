@@ -1,16 +1,16 @@
-# epianalogues
+# Epianalogues
 
 Forecasting epidemic time series with the **method of analogues**, as
-applied to influenza-like illness by Viboud et al. (2003, *American
-Journal of Epidemiology* 158:996-1006,
+first applied to influenza-like illness by Viboud et al. (2003,
+*American Journal of Epidemiology* 158:996-1006,
 [doi:10.1093/aje/kwg239](https://doi.org/10.1093/aje/kwg239)).
 
-The current state of an epidemic is described by the last few weeks of
-incidence in one or several regions. The historical weeks whose recent
-past is most similar (nearest neighbours in squared Euclidean distance)
-are located, and the forecast is a weighted average of what happened
-after them. No transmission model, seasonal term or distributional
-assumption is needed.
+The current state of an epidemic can be described by the last few weeks
+of incidence in one or several regions. The historical weeks whose
+recent past is most similar (nearest neighbours in squared Euclidean
+distance) are located, and the forecast is a weighted average of what
+happened after them. No transmission model, seasonal term or
+distributional assumption is needed.
 
 ## Installation
 
@@ -81,6 +81,24 @@ they cannot exceed its maximum; matching is on the raw scale by default,
 so it matches the size of an epidemic as well as its shape; and a short
 record (the paper had 18 epidemics) is a thin library. There are no
 prediction intervals.
+
+## Logo
+
+The hex sticker shows a Lorenz attractor, a nod to Lorenz (1969), who
+first proposed forecasting with naturally occurring analogues, with two
+nearby states on it marked as an analogue pair. Below it is a rising
+epidemic curve, the recent window that is matched, and a forecast with a
+widening band. It comes in three colour schemes; the navy one is the
+package’s main logo.
+
+![epianalogues logo,
+navy](reference/figures/logo_navy.png)![epianalogues logo,
+teal](reference/figures/logo_teal.png)![epianalogues logo,
+light](reference/figures/logo_light.png)
+
+SVG versions (and the three-hex `logo_pyramid` used at the top of this
+page) are in `man/figures/`, and `data-raw/make_logo.py` regenerates all
+of them.
 
 ## References
 
