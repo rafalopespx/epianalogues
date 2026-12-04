@@ -20,7 +20,7 @@ distributional assumption is needed.
 \
 `# development version from GitHub`\
 `# install.packages("remotes")`\
-`remotes``::`[`install_github`](https://remotes.r-lib.org/reference/install_github.html)`(``"rafalopespx/epianalogues"``, build_vignettes ``=`` ``TRUE``)`
+`remotes``::``install_github``(``"rafalopespx/epianalogues"``, build_vignettes ``=`` ``TRUE``)`
 
 Documentation and vignettes:
 <https://rafalopespx.github.io/epianalogues/>
