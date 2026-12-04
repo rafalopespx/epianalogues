@@ -3,35 +3,45 @@
 \docType{data}
 \name{denv_region}
 \alias{denv_region}
-\title{Weekly dengue notifications for all 5 macro regions of Brazil}
+\title{Weekly dengue notifications in the five macro-regions of Brazil}
 \format{
-A data frame with 6785 rows (26 seasons, or years of 52-53 weeks) and 6 variables:
+A data frame with 6785 rows (1357 weeks for each of 5 macro-regions)
+and 6 variables:
 \describe{
-\item{\code{name_region}}{Name of each of the 5 Brazil's macro regions: "North", "Northeast", "Center-West", "Southeast", and "South";}
-\item{\code{date}}{Date of first day of epiweek in Date format;}
-\item{\code{cases}}{Cases counts;}
+\item{\code{name_region}}{name of the macro-region: "North", "Northeast",
+"Center-West", "Southeast" or "South";}
+\item{\code{date}}{first day (Sunday) of the epidemiological week, as a \code{Date};}
+\item{\code{cases}}{number of notified suspected dengue cases;}
 \item{\code{year}}{calendar year of the week;}
-\item{\code{population}}{yearly population estimates;}
-\item{\code{incidence}}{estimated incidence rate (cases per 100k pop.);}
+\item{\code{population}}{yearly population estimate of the macro-region;}
+\item{\code{incidence}}{weekly incidence per 100,000 inhabitants.}
 }
 }
 \source{
-SINAN-Dengue: https://portalsinan.saude.gov.br/sinan-dengue-chikungunya
+SINAN-Dengue, Brazilian Ministry of Health,
+\url{https://portalsinan.saude.gov.br/sinan-dengue-chikungunya}.
 }
 \usage{
 denv_region
 }
 \description{
-A dataset comprising weekly notifications of dengue diagnosed cases in all 5 regions of Brazil
-The dataset comprises notificaitons from 2000 to 2025 gathered together from the raw notifications from SINAN-Dengue notification system.
-SINAN-Dengue is the Brazilian national notification system for any suspected dengue cases, which after is there notified is tested for denv, chikv, and zikv.
-The dataset comprises 26 years of weekly notifications, grouped for all the 5 macro regions of Brazil.
-Also, the dataset comprise yearly estimates of population within each macro region of Brazil.
-Which is used to calculate incidence rate. The dataset do \strong{NOT} contatin any individual level information
+Weekly notifications of suspected dengue cases in the five macro-regions of
+Brazil from 2000 to 2025, aggregated from the individual notifications of
+SINAN-Dengue, the Brazilian national notifiable disease system for dengue,
+chikungunya and Zika. Yearly population estimates for each macro-region are
+included and used to compute the incidence rate. The data contain no
+individual-level information.
+}
+\details{
+Weeks are epidemiological weeks starting on Sunday. Every macro-region has a
+row for every week, so the data can be reshaped into a weeks-by-regions
+matrix; see \code{vignette("dengue-brazil", package = "epianalogues")}.
 }
 \examples{
 head(denv_region)
-plot(x = denv_region$date, y = denv_region$cases, type = "l", xlab = "Date\n(Weeks)", 
-ylab = "Total Number of Cases", col = "steelblue")
+# national weekly cases
+national <- tapply(denv_region$cases, denv_region$date, sum)
+plot(as.Date(names(national)), national, type = "l", xlab = "",
+     ylab = "Weekly notified cases", col = "steelblue")
 }
 \keyword{datasets}

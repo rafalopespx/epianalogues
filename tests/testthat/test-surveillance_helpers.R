@@ -92,3 +92,14 @@ test_that("seasons without any cases are skipped and still print", {
   expect_equal(nrow(summary(ew)), 0)
   expect_output(print(ew))
 })
+
+test_that("denv_region is well formed", {
+  expect_s3_class(denv_region, "data.frame")
+  expect_equal(names(denv_region),
+               c("name_region", "date", "cases", "year", "population", "incidence"))
+  expect_equal(dim(denv_region), c(6785, 6))
+  expect_setequal(unique(denv_region$name_region),
+                  c("North", "Northeast", "Center-West", "Southeast", "South"))
+  expect_true(all(table(denv_region$date) == 5))
+  expect_false(anyNA(denv_region[c("cases", "population", "incidence")]))
+})

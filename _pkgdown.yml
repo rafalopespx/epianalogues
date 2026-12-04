@@ -1,0 +1,31 @@
+url: https://rafalopespx.github.io/epianalogues/
+template:
+  bootstrap: 5
+
+reference:
+- title: Forecasting
+  contents:
+  - analogue_forecast
+  - analogue_evaluate
+  - analogue_tune
+  - window_distance
+- title: Preparing surveillance data
+  contents:
+  - epidemic_weeks
+  - season_of
+  - aggregate_incidence
+- title: Data
+  contents:
+  - sim_flu
+  - denv_region
+- title: Package
+  contents:
+  - epianalogues-package
+
+articles:
+- title: Vignettes
+  navbar: ~
+  contents:
+  - introduction
+  - influenza-bybw
+  - dengue-brazil

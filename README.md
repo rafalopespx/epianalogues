@@ -13,9 +13,15 @@ distributional assumption is needed.
 ## Installation
 
 ```r
-# from a source tarball
-install.packages("epianalogues_0.1.0.tar.gz", repos = NULL, type = "source")
+# from CRAN (once released)
+install.packages("epianalogues")
+
+# development version from GitHub
+# install.packages("remotes")
+remotes::install_github("rafalopespx/epianalogues", build_vignettes = TRUE)
 ```
+
+Documentation and vignettes: <https://rafalopespx.github.io/epianalogues/>
 
 ## Example
 
@@ -47,6 +53,7 @@ analogue_tune(regions, origins = which(ew$scored), horizon = c(1, 4, 8))
 | `epidemic_weeks()`, `season_of()` | define the epidemic and pre-epidemic weeks to be scored |
 | `aggregate_incidence()` | district counts to regional or national incidence |
 | `sim_flu` | simulated example data (15 seasons, 5 regions) |
+| `denv_region` | weekly dengue notifications in Brazil's five macro-regions, 2000-2025 |
 | `denv_region` | Real-world data compiled from SINAN-Dengue dengue notifications in Brazil |
 
 Three **library protocols** decide which historical windows may serve as analogues:
@@ -59,9 +66,9 @@ than a performance estimate) and `"loso"` (leave-one-season-out).
 * *Getting started with epianalogues* uses the simulated `sim_flu` data.
 * *Influenza in Bavaria and Baden-Württemberg* uses real surveillance data from the
   **surveillance** package and compares the method with persistence and an AR model.
-* *Dengue in the five macro-regions of Brazil* uses real notification date from the 
-  **SINAN-Dengue** comparing the method with persistence and an AR model, 
-  but it shows when it fails to forecast an unprecedent event.
+* *Dengue in the five macro-regions of Brazil* uses notification data from SINAN-Dengue
+  (`denv_region`), compares the method with persistence and an AR model, and shows how it
+  fails for an unprecedented epidemic (2023/24) and what removing that season does.
 
 ## Limitations
 

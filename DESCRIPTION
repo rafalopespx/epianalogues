@@ -15,8 +15,13 @@ Description: Short-term forecasting of epidemic time series, for example
     against naive and auto-regressive benchmarks under real-time and
     cross-validated protocols, grid-search tuning of window length, number of
     neighbours and weighting, and helpers to define epidemic weeks and to
-    compute regional incidence.
+    compute regional incidence. Example data include simulated influenza
+    incidence and weekly dengue notifications in the five macro-regions of
+    Brazil, 2000-2025.
 License: MIT + file LICENSE
+URL: https://github.com/rafalopespx/epianalogues,
+    https://rafalopespx.github.io/epianalogues/
+BugReports: https://github.com/rafalopespx/epianalogues/issues
 Encoding: UTF-8
 Language: en-GB
 Depends: R (>= 4.0.0)
@@ -27,7 +32,3 @@ Config/testthat/edition: 3
 LazyData: true
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.2
-NeedsCompilation: no
-Packaged: 2026-10-13 21:30:01 UTC; root
-Author: Rafael Lopes [aut, cre]
-Maintainer: Rafael Lopes <lopes1313@gmail.com>
