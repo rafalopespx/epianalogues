@@ -49,6 +49,15 @@ Prediction of the spread of influenza epidemics by the method of analogues.
 Lorenz EN (1969). Atmospheric predictability as revealed by naturally
 occurring analogues. \emph{Journal of the Atmospheric Sciences} 26:636-646.
 }
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://github.com/rafalopespx/epianalogues}
+  \item \url{https://rafalopespx.github.io/epianalogues/}
+  \item Report bugs at \url{https://github.com/rafalopespx/epianalogues/issues}
+}
+
+}
 \author{
 \strong{Maintainer}: Rafael Lopes \email{lopes1313@gmail.com}
 
