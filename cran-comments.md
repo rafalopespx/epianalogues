@@ -4,9 +4,9 @@ This is a new submission.
 
 ## Test environments
 
-* Ubuntu 24.04 (x86_64), R 4.3.3 — `R CMD check --as-cran`
-* win-builder: R-devel — TODO: run `devtools::check_win_devel()` and fill in result
-* local macOS (aarch64), R 4.5.0 — TODO: re-run `devtools::check(cran = TRUE, manual = TRUE)` and fill in result
+* Ubuntu 24.04 (x86_64), R 4.3.3 — 0 errors | 0 warnings | 1 note
+* win-builder: R-devel — 0 errors | 0 warnings | 1 note
+* local macOS (aarch64), R 4.5.0 — 0 errors | 0 warnings | 1 note
 
 ## R CMD check results
 

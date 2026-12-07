@@ -1,5 +1,12 @@
 # Epianalogues <img src="man/figures/logo.png" align="right" height="240" alt="epianalogues hex logo" />
 
+<!-- badges: start -->
+[![R-CMD-check](https://github.com/rafalopespx/epianalogues/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/rafalopespx/epianalogues/actions/workflows/R-CMD-check.yaml)
+[![CRAN status](https://www.r-pkg.org/badges/version/epianalogues)](https://CRAN.R-project.org/package=epianalogues)
+[![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+<!-- badges: end -->
+
 Forecasting epidemic time series with the **method of analogues**, as first applied to
 influenza-like illness by Viboud et al. (2003, *American Journal of Epidemiology*
 158:996-1006, [doi:10.1093/aje/kwg239](https://doi.org/10.1093/aje/kwg239)).
@@ -53,8 +60,7 @@ analogue_tune(regions, origins = which(ew$scored), horizon = c(1, 4, 8))
 | `epidemic_weeks()`, `season_of()` | define the epidemic and pre-epidemic weeks to be scored |
 | `aggregate_incidence()` | district counts to regional or national incidence |
 | `sim_flu` | simulated example data (15 seasons, 5 regions) |
-| `denv_region` | weekly dengue notifications in Brazil's five macro-regions, 2000-2025 |
-| `denv_region` | Real-world data compiled from SINAN-Dengue dengue notifications in Brazil |
+| `denv_region` | weekly dengue notifications in Brazil's five macro-regions, 2000-2025, compiled from SINAN-Dengue |
 
 Three **library protocols** decide which historical windows may serve as analogues:
 `"prospective"` (real time: only what was known at the origin), `"cv"` (the paper's
