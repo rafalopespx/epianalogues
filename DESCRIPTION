@@ -3,7 +3,7 @@ Type: Package
 Title: Forecasting Epidemic Time Series with the Method of Analogues
 Version: 0.1.0
 Authors@R: 
-    person("Rafael", "Lopes", email = "lopes1313@gmail.com", role = c("aut", "cre"), comment = c(ORCIC = "0000-0002-9416-6145"))
+    person("Rafael", "Lopes", email = "lopes1313@gmail.com", role = c("aut", "cre"), comment = c(ORCID = "0000-0002-9416-6145"))
 Description: Short-term forecasting of epidemic time series, for example
     weekly influenza-like illness incidence, with the non-parametric method of
     analogues of Viboud and colleagues (2003) <doi:10.1093/aje/kwg239>.

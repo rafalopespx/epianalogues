@@ -4,16 +4,15 @@ This is a new submission.
 
 ## Test environments
 
-* local macOS (aarch64), R 4.5.0
-* Ubuntu 24.04 (x86_64), R 4.3.3
-* GitHub Actions: macOS, Windows, Ubuntu (R release, devel, oldrel-1)
-* win-builder: R-devel
+* Ubuntu 24.04 (x86_64), R 4.3.3 — `R CMD check --as-cran`
+* win-builder: R-devel — TODO: run `devtools::check_win_devel()` and fill in result
+* local macOS (aarch64), R 4.5.0 — TODO: re-run `devtools::check(cran = TRUE, manual = TRUE)` and fill in result
 
 ## R CMD check results
 
 0 errors | 0 warnings | 1 note
 
-* New submission.
+* This is a new submission.
 
 ## Notes for the CRAN team
 

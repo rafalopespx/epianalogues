@@ -59,7 +59,7 @@ Useful links:
 
 }
 \author{
-\strong{Maintainer}: Rafael Lopes \email{lopes1313@gmail.com} (0000-0002-9416-6145)
+\strong{Maintainer}: Rafael Lopes \email{lopes1313@gmail.com} (\href{https://orcid.org/0000-0002-9416-6145}{ORCID})
 
 }
 \keyword{internal}
